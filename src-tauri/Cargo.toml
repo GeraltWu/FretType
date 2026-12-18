@@ -1,0 +1,19 @@
+[package]
+name="frettype"
+version="0.7.3"
+edition="2021"
+[build-dependencies]
+tauri-build= { version = "2", features = [] }
+[dependencies]
+tauri= { version = "2", features = [] }
+serde= { version="1", features= ["derive"] }
+cpal="0.16"
+rtrb="0.3"
+frettype-core= {path="../crates/frettype-core"}
+windows-sys = { version="0.61", features= ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+serde_json="1"
+tempfile="3"
+rfd= {version="0.15",default-features=false}
+maolan-asio = "=0.0.1"
+plughost = "=0.5.0"
+plughost-helper = "=0.5.0"

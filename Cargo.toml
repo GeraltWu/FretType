@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["src-tauri", "crates/frettype-core"]
+[profile.dev]
+debug = 0
+
+[patch.crates-io]
+maolan-asio = { path = "vendor/maolan-asio" }

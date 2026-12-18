@@ -1,0 +1,710 @@
+.desk {
+  --panel: #1e232d;
+  --line: #343d4b;
+  --pad: 16px;
+  --gap: 14px;
+  background: linear-gradient(140deg, #142036, #101522 42%);
+}
+.desk header {
+  gap: 10px;
+  height: 66px;
+}
+.desk header .status {
+  margin-left: auto;
+  margin-right: 6px;
+}
+.modeSelect {
+  margin-left: 12px;
+}
+.modeSelect button {
+  font-size: 13px;
+}
+.desk header .icon,
+.desk header .miniBtn {
+  background: #1c2432;
+  border-color: #384154;
+}
+.desk .panel {
+  border-radius: 12px;
+  box-shadow: none;
+}
+.desk .controls {
+  background: #1c2432;
+  padding-block: 11px;
+}
+.desk .controls:has(+ .fxbar) {
+  border-radius: 12px 12px 0 0;
+}
+.controls label:first-of-type {
+  max-width: 435px;
+}
+.driverReadout,
+.soundGroup,
+.outputMeter,
+.fxbadge,
+.profileRow,
+.monitorHead,
+.switchView,
+.profileAlert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.driverReadout {
+  margin-left: auto;
+  color: #aebcd1;
+  font-size: 12px;
+  gap: 16px;
+}
+.driverReadout strong {
+  font-size: 13px;
+}
+.desk .fxbar {
+  background: #19202c;
+  min-width: 0;
+  padding-block: 10px;
+  border-radius: 0 0 12px 12px;
+}
+.desk .fxbar select,
+.desk .fxbar button {
+  height: 33px;
+}
+.desk .fxbar select {
+  max-width: 348px;
+}
+.desk .fxbar button.stop {
+  color: #ffce89;
+  background: #3c3023;
+  border-color: #725432;
+}
+.soundGroup {
+  margin-left: auto;
+  gap: 14px;
+}
+.outputMeter .meter {
+  width: clamp(45px, 7vw, 128px);
+  margin: 0;
+  height: 8px;
+}
+.returnStrip input {
+  width: clamp(75px, 10vw, 160px);
+}
+.fxstatus {
+  text-align: center;
+  margin: 0;
+}
+footer {
+  gap: 16px;
+}
+.desk .workspace {
+  grid-template-columns: minmax(0, 1fr) minmax(374px, 1.04fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.monitorStack,
+.desk .lower {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.monitorStack {
+  gap: 10px;
+}
+.monitorHead {
+  justify-content: space-between;
+}
+.monitorHead small {
+  margin-right: 5px;
+}
+.switchView button {
+  font-size: 13px;
+}
+.instruments {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.desk .dial {
+  background:
+    radial-gradient(ellipse at 50% 48%, #28427b, transparent 68%),
+    linear-gradient(125deg, #1b2b48, #141e32);
+  border-color: #334568;
+}
+.desk .strings span {
+  display: none;
+}
+.desk .signal .scope {
+  margin: 9px 0;
+}
+.desk .signal .bottom {
+  margin-top: 8px;
+  padding-top: 7px;
+}
+.desk .signal .bottom strong {
+  font-size: 13px;
+}
+.eventToggle {
+  justify-content: flex-start;
+  font-size: 13px;
+  flex: none;
+  background: #1a2230;
+  border-color: #313c4c;
+  color: #bdc9dc;
+}
+.eventToggle svg:last-child {
+  margin-left: auto;
+}
+.eventToggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.eventToggle em {
+  padding: 1px 7px;
+  font-size: 11px;
+  background: #2d394c;
+}
+.desk .lower {
+  padding: 14px var(--pad);
+  overflow: hidden;
+}
+.desk .mapping {
+  display: contents;
+}
+.desk .mapping > .label {
+  order: -1;
+}
+.desk .mapping > .label small {
+  margin-left: 0;
+  font-size: 11px;
+}
+.studioDock {
+  margin: 12px 0 4px;
+}
+.profileRow select {
+  min-width: 0;
+  flex: 1;
+}
+.profileRow button,
+.profileRow select,
+.profileAlert button {
+  height: 32px;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 12px;
+}
+.profileRow button.icon {
+  width: 34px;
+  padding: 0;
+}
+.profileRow .generator {
+  color: #a8c4ff;
+}
+.profileAlert {
+  margin-top: 7px;
+  font-size: 12px;
+  color: #ffce89;
+}
+.profileAlert span {
+  margin-right: auto;
+}
+.profileAlert button {
+  height: 25px;
+}
+.desk .bindings fieldset {
+  height: 38px;
+}
+.desk.dense .bindings fieldset {
+  height: 32px;
+}
+.desk .bindings fieldset:nth-child(even):not(.matched) {
+  background: #ffffff03;
+}
+.desk .output {
+  margin-top: 9px;
+}
+.desk .output small {
+  white-space: nowrap;
+}
+.desk .preferences {
+  width: 330px;
+}
+.preferences label {
+  justify-content: space-between;
+  padding-top: 16px;
+}
+.preferences input {
+  width: 17px;
+  height: 17px;
+  accent-color: #588bff;
+}
+.desk.perform .workspace {
+  grid-template-columns: 1fr;
+}
+.desk.perform .lower,
+.noWave .scope,
+.miniMode .studioDock {
+  display: none;
+}
+.perform .instruments {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.perform .instruments:has(.neck) {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+.noWave .signal {
+  justify-content: space-between;
+}
+.desk .neck {
+  padding: 10px;
+  overflow-x: auto;
+}
+.desk .neckbar {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.desk .neckbar small {
+  order: 3;
+  width: 100%;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desk .neckbar b {
+  font-size: 12px;
+}
+.desk .neckbar button {
+  padding-inline: 7px;
+}
+.desk .fnums,
+.desk .wire {
+  grid-template-columns: 36px repeat(13, minmax(0, 1fr));
+}
+.desk .frets {
+  min-width: 0;
+  min-height: 143px;
+}
+.desk .wire button span {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 1px;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desk .wire > span {
+  gap: 2px;
+}
+.desk .wire > span small {
+  font-size: 11px;
+}
+.desk .events .caption {
+  display: none;
+}
+.desk .events .empty svg {
+  display: none;
+}
+.desk .events .entry {
+  height: 28px;
+}
+@media (max-width: 970px) {
+  .desk {
+    --pad: 12px;
+    --gap: 10px;
+  }
+  .desk header {
+    gap: 7px;
+  }
+  .modeSelect {
+    margin-left: 3px;
+  }
+  .modeSelect button svg,
+  .mapState {
+    display: none;
+  }
+  .desk .fxbar,
+  .returnStrip,
+  .profileRow,
+  .driverReadout {
+    gap: 6px;
+  }
+  .desk .fxbar button,
+  .profileRow button {
+    padding-inline: 7px;
+  }
+  .desk .fxbar select {
+    padding-inline: 7px;
+  }
+  .desk .fxbar .fxbadge svg {
+    display: none;
+  }
+  .desk .lower .output small {
+    font-size: 11px;
+  }
+  .desk .strings div {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .desk .mapping > .label small {
+    display: none;
+  }
+  .desk .neckbar b {
+    display: none;
+  }
+}
+@media (max-height: 760px) {
+  .desk header {
+    height: 48px;
+  }
+  .desk header button {
+    height: 31px;
+  }
+  .desk .controls,
+  .desk .fxbar {
+    padding-block: 5px;
+  }
+  .desk .controls select,
+  .desk .controls button,
+  .desk .fxbar select,
+  .desk .fxbar button {
+    height: 29px;
+  }
+  .desk footer {
+    height: 30px;
+  }
+  .desk .instruments {
+    gap: 7px;
+  }
+  .desk .monitorStack {
+    gap: 6px;
+  }
+  .desk .instruments section {
+    padding-block: 7px;
+  }
+  .desk .signal .scope {
+    margin: 4px 0;
+  }
+  .desk .signal .bottom {
+    margin-top: 4px;
+    padding-top: 3px;
+  }
+  .desk .signal .meter {
+    margin: 4px 0;
+  }
+  .desk .strings {
+    margin-top: 2px;
+  }
+  .desk .strings div {
+    line-height: 23px;
+  }
+  .desk .lower {
+    padding-block: 9px;
+  }
+  .studioDock {
+    margin: 7px 0 0;
+  }
+  .desk .eventToggle {
+    height: 28px;
+  }
+  .desk .neckbar small {
+    display: none;
+  }
+  .desk .events .columns {
+    display: none;
+  }
+}
+
+.desk .profileRow small {
+  color: #b2bed2;
+  white-space: nowrap;
+}
+.desk .profileRow select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk .profileRow optgroup {
+  color: #95b5fa;
+  padding: 4px;
+  font-size: 11px;
+}
+.desk .profileRow optgroup option {
+  color: #e7ecf5;
+  font-size: 13px;
+}
+.desk .profileAlert {
+  gap: 5px;
+}
+.desk .noWave .scopeCaption,
+.noWave .scopeCaption {
+  display: none;
+}
+.desk .wire button span {
+  width: auto;
+  min-width: min(19px, 100%);
+  text-align: center;
+}
+.desk .neck .frets {
+  padding-inline: 0;
+}
+.desk .neck .wire button {
+  min-width: 0;
+}
+.desk .fxbar .outputMeter {
+  display: flex;
+}
+.desk .fxbar select {
+  min-width: 98px;
+}
+@media (max-width: 970px) {
+  .desk .profileRow {
+    gap: 5px;
+  }
+  .desk .profileRow .generator svg,
+  .desk .profileRow button:not(.icon) svg,
+  .outputMeter small {
+    display: none;
+  }
+  .desk .profileRow button {
+    padding-inline: 8px;
+  }
+  .desk .driverReadout {
+    font-size: 11px;
+  }
+  .desk .outputMeter .meter {
+    width: 44px;
+  }
+  .desk .fxbar .soundGroup {
+    gap: 7px;
+  }
+  .desk .neckbar {
+    gap: 4px;
+  }
+  .desk .neckbar b {
+    display: none;
+  }
+  .desk .neckbar .switch {
+    margin-left: 0;
+  }
+  .desk .neckbar .seg {
+    margin-left: auto;
+  }
+  .desk .fnums,
+  .desk .wire {
+    grid-template-columns: 29px repeat(13, minmax(0, 1fr));
+  }
+  .desk .wire button span {
+    font-size: 10px;
+  }
+  .desk .wire button {
+    border-right-width: 1px;
+  }
+  .desk .wire button.nut {
+    border-right-width: 2px;
+  }
+  .desk .fnums small {
+    font-size: 10px;
+  }
+  .desk .fnums .double:after {
+    display: none;
+  }
+}
+
+.monitorDetail {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  gap: 10px;
+}
+.monitorDetail > section {
+  flex: 1;
+  container-type: inline-size;
+}
+.levelRack {
+  display: flex;
+  gap: 1px;
+  padding: 11px 8px 9px;
+  background: #1a202b;
+  border: 1px solid #343d4b;
+  border-radius: 12px;
+  --track-top: 40px;
+  --track-bottom: 18px;
+}
+.stereoMeter,
+.stripChannel,
+.levelScale {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  align-items: center;
+}
+.meterTitle {
+  font-size: 12px;
+  color: #d3deef;
+  height: 21px;
+}
+.pair {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.stripChannel {
+  width: 33px;
+  font: 11px var(--mono);
+  color: #aab6c9;
+}
+.stripChannel output {
+  height: 19px;
+  font-size: 10px;
+  color: #e3e8f1;
+}
+.stripChannel output.clip {
+  color: #ff8078;
+}
+.stripChannel span {
+  height: var(--track-bottom);
+  display: flex;
+  align-items: end;
+}
+.levelTrack {
+  position: relative;
+  overflow: hidden;
+  width: 16px;
+  flex: 1;
+  background: #343e50;
+  border-radius: 3px;
+}
+.levelTrack canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.levelScale {
+  width: 26px;
+  color: #98a8bf;
+  font: 10px var(--mono);
+  margin-bottom: var(--track-bottom);
+}
+.levelScale small {
+  height: var(--track-top);
+  font: 10px var(--mono);
+  padding-top: 3px;
+}
+.levelScale div {
+  position: relative;
+  flex: 1;
+  width: 100%;
+}
+.levelScale span {
+  position: absolute;
+  text-align: center;
+  width: 100%;
+  transform: translateY(-50%);
+}
+.usage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.usage strong {
+  font: 12px var(--mono);
+  color: #d0def0;
+  min-width: 41px;
+}
+.usage strong:last-child {
+  min-width: 51px;
+}
+.usage svg {
+  color: #92add8;
+}
+.usage svg:nth-of-type(2) {
+  margin-left: 5px;
+}
+@container (max-width:282px) {
+  .monitorDetail .scopeCaption,
+  .monitorDetail .events small,
+  .monitorDetail .events .empty svg {
+    display: none;
+  }
+  .monitorDetail .entry,
+  .monitorDetail .columns {
+    padding: 0 1px;
+    font-size: 11px;
+  }
+  .monitorDetail .label {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .monitorDetail .ticks {
+    font-size: 10px;
+  }
+  .monitorDetail .row,
+  .monitorDetail .row strong,
+  .monitorDetail .entry span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 970px) {
+  .monitorDetail {
+    gap: 6px;
+  }
+  .levelRack {
+    padding-inline: 4px;
+  }
+  .stripChannel {
+    width: 29px;
+  }
+  .levelTrack {
+    width: 13px;
+  }
+  .levelScale {
+    width: 21px;
+  }
+  .meterTitle {
+    font-size: 11px;
+  }
+  .monitorDetail > section {
+    padding-inline: 9px;
+  }
+  .desk footer {
+    gap: 8px;
+  }
+  .usage {
+    gap: 4px;
+  }
+}
+@media (max-height: 740px) {
+  .levelRack {
+    padding-block: 6px;
+    --track-top: 30px;
+    --track-bottom: 14px;
+  }
+  .meterTitle {
+    height: 16px;
+    font-size: 11px;
+  }
+  .stripChannel output {
+    height: 14px;
+  }
+  .levelScale span:nth-child(2) {
+    display: none;
+  }
+  .desk .neck .frets {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 970px) {
+  .stripChannel output {
+    font-size: 9px;
+  }
+  .stripChannel {
+    width: 30px;
+  }
+}
