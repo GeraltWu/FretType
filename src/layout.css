@@ -708,3 +708,56 @@ footer {
     width: 30px;
   }
 }
+
+.desk .fxbar .vstManage {
+  padding: 0;
+  width: 32px;
+  flex-shrink: 0;
+}
+.desk .vstFolders {
+  width: min(540px, 90vw);
+  color: #e4ebfa;
+}
+.vstFolders p {
+  color: #adc0da;
+  line-height: 1.6;
+  font-size: 13px;
+  margin: 14px 0;
+}
+.vstFolders [role="alert"] {
+  color: #ffaf92;
+}
+.roots {
+  max-height: 45vh;
+  overflow: auto;
+}
+.roots > div,
+.folderActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.roots > div {
+  border-top: 1px solid var(--line);
+  padding: 12px 2px;
+}
+.roots span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+  user-select: text;
+}
+.roots small,
+.folderActions small {
+  display: block;
+  color: #9ab5e6;
+  font-size: 12px;
+}
+.folderActions {
+  margin-top: 16px;
+}
+.folderActions small {
+  margin-right: auto;
+}

@@ -1,7 +1,22 @@
 use super::*;
 use maolan_asio::{stream::event, Driver};
 use std::sync::mpsc;
-pub(super) const NAME: &str = "Focusrite USB ASIO";
+fn info(name: &str) -> Result<maolan_asio::DriverInfo, String> {
+    maolan_asio::drivers()
+        .map_err(err)?
+        .into_iter()
+        .find(|d| d.name == name)
+        .ok_or_else(|| format!("未找到 ASIO 驱动 {name}，请刷新设备"))
+}
+pub(super) fn channels(name: &str) -> Result<u16, String> {
+    let guard = maolan_asio::com::initialize().map_err(|e| format!("COM {e:?}"))?;
+    let driver = Driver::open(&info(name)?, &guard).map_err(err)?;
+    let (ins, outs) = driver.channels().map_err(err)?;
+    if ins < 1 || outs < 2 {
+        return Err("需要至少一路输入和两路输出".into());
+    }
+    Ok(ins.min(256) as u16)
+}
 
 fn render(input: &mut [f32], gain: &mut f32, target: f32, step: f32) {
     for x in input {
@@ -11,6 +26,7 @@ fn render(input: &mut [f32], gain: &mut f32, target: f32, step: f32) {
 }
 
 pub(super) fn open(
+    name: String,
     ch: usize,
     s: Arc<Shared>,
     plugin: Option<std::path::PathBuf>,
@@ -21,22 +37,18 @@ pub(super) fn open(
     let owner = thread::spawn(move || {
         let result = (|| -> Result<(), String> {
             let guard = maolan_asio::com::initialize().map_err(|e| format!("COM {e:?}"))?;
-            let info = maolan_asio::drivers()
-                .map_err(err)?
-                .into_iter()
-                .find(|d| d.name == NAME)
-                .ok_or("未安装 Focusrite USB ASIO")?;
+            let info = info(&name)?;
             let mut driver = Driver::open(&info, &guard).map_err(err)?;
             let rate = driver.sample_rate().map_err(err)? as u32;
             let frames = driver.buffer_sizes().map_err(err)?.preferred;
             let (ins, outs) = driver.channels().map_err(err)?;
             if !(16000..=192000).contains(&rate)
                 || !(1..=32768).contains(&frames)
-                || ch >= 2
+                || ch >= 256
                 || ins <= ch as i32
                 || outs < 2
             {
-                return Err("请检查 2i2 输入、输出和采样率".into());
+                return Err("请检查所选输入、立体声输出 1/2、采样率和缓冲区".into());
             }
             let config = maolan_asio::StreamConfig {
                 sample_rate: rate as f64,
@@ -49,8 +61,7 @@ pub(super) fn open(
 
             let mut tone_file = plugin
                 .as_ref()
-                .and_then(|p| p.file_name())
-                .map(|file| tone_dir.join(file).with_extension("state"));
+                .map(|path| crate::catalog::tone_path(&tone_dir, path));
             let mut tone = "首次使用";
             let (mut chain, mut processor) = if let Some(path) = plugin {
                 let existing = tone_file
@@ -270,7 +281,7 @@ mod tests {
     #[ignore]
     fn focusrite_duplex() {
         for ch in 0..2 {
-            let session = start(NAME, ch, None, Default::default()).unwrap();
+            let session = start("ASIO · Focusrite USB ASIO", ch, None, Default::default()).unwrap();
             thread::sleep(Duration::from_millis(1400));
             let f = session.snapshot().unwrap();
             println!(

@@ -1,6 +1,6 @@
 [package]
 name="frettype"
-version="0.7.3"
+version="0.8.0"
 edition="2021"
 [build-dependencies]
 tauri-build= { version = "2", features = [] }
@@ -17,3 +17,5 @@ rfd= {version="0.15",default-features=false}
 maolan-asio = "=0.0.1"
 plughost = "=0.5.0"
 plughost-helper = "=0.5.0"
+
+sha2 = "0.11"

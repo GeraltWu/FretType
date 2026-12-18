@@ -1,3 +1,5 @@
+import { usePlugins, shortName } from "./usePlugins";
+import { FolderOpen } from "lucide-react";
 import { useMinimized } from "./useMinimized";
 import { memo, useCallback, useMemo } from "react";
 import { ResourceUsage } from "./ResourceUsage";
@@ -318,23 +320,16 @@ function App() {
   const locked = !!frame?.output.enabled || !loaded;
   const input = inputs.find((d) => d.name === name);
 
-  const asio = name === "Focusrite USB ASIO";
+  const asio = input?.rate === 0;
   const [audible, hear] = useState(false),
     [volume, level] = useState(() => {
       const v = Number(recall("monitor-db", "-18"));
       return Number.isInteger(v) && v >= -60 && v <= 0 ? v : -18;
     });
 
-  const [plugins, list] = useState<string[]>(() => {
-      try {
-        const items = JSON.parse(recall("vst-list", "[]"));
-        if (Array.isArray(items) && items.every((v) => typeof v === "string"))
-          return items;
-      } catch {}
-      return [];
-    }),
-    [selected, pick] = useState(() => recall("last-vst3", "")),
-    [bypass, bypassSet] = useState(false);
+  const vst = usePlugins(busy || running);
+  const { selected } = vst;
+  const [bypass, bypassSet] = useState(false);
   const plugin = asio ? selected : "";
   const fx = frame?.fx;
   const wet = !!plugin && !bypass;
@@ -401,13 +396,18 @@ function App() {
     try {
       last = JSON.parse(localStorage.getItem("input-v2") || "null") ?? last;
     } catch {}
-    const wanted = name || last.device;
+    const savedName = name || last.device;
+    const wanted =
+      savedName === "Focusrite USB ASIO" ? "ASIO · " + savedName : savedName;
     const ch = name ? channel : last.ch;
     const ready = (ds: Input[]) => {
+      if (ch >= 2 && ch < 256)
+        ds = ds.map((d) =>
+          d.rate === 0 && d.name === wanted ? { ...d, channels: ch + 1 } : d,
+        );
       setInputs(ds);
       const found = ds.find((d) => d.name === wanted);
-      const choice =
-        found ?? ds.find((d) => /focusrite|scarlett/i.test(d.name)) ?? ds[0];
+      const choice = found ?? ds[0];
       setName(choice?.name ?? "");
       setChannel(
         found && Number.isInteger(ch) && ch >= 0 && ch < found.channels
@@ -423,35 +423,22 @@ function App() {
         (e) => ({ items: [] as Input[], error: String(e) }),
       );
 
-      // Discovery on a sleeping plugin drive must not delay opening the interface.
-      void invoke<string[]>("plugins")
-        .then((items) => {
-          if (token !== refreshing.current) return;
-          list(items);
-          try {
-            localStorage.setItem("vst-list", JSON.stringify(items));
-          } catch {}
-          pick((v) => (items.includes(v) ? v : ""));
-        })
-        .catch(() => {
-          if (token === refreshing.current)
-            fail("未能刷新插件列表，请检查插件目录");
-        });
-      const fast = await invoke<Input | null>("focusrite");
+      const fast = await invoke<Input[]>("asio_devices");
       if (token !== refreshing.current) return;
-
-      if (fast && (!wanted || wanted === fast.name)) {
-        ready([fast]);
-        wait(false);
+      if (fast.length && (!wanted || fast.some((d) => d.name === wanted))) {
+        ready(fast);
         void all.then(({ items }) => {
           if (token === refreshing.current)
-            setInputs([fast, ...items.filter((d) => d.name !== fast.name)]);
+            setInputs((previous) => [
+              ...previous.filter((d) => !d.rate),
+              ...items,
+            ]);
         });
       } else {
         const full = await all;
         if (token !== refreshing.current) return;
-        if (full.error) throw Error(full.error);
-        ready(full.items);
+        if (!fast.length && full.error) throw Error(full.error);
+        ready([...fast, ...full.items]);
       }
     } catch (e) {
       if (token === refreshing.current) fail(String(e));
@@ -462,6 +449,24 @@ function App() {
   useEffect(() => {
     void refresh();
   }, []);
+  async function probe() {
+    wait(true);
+    fail("");
+    try {
+      const count = await invoke<number>("asio_channels", { name });
+      setInputs((prev) =>
+        prev.map((d) => (d.name === name ? { ...d, channels: count } : d)),
+      );
+      if (channel >= count) {
+        setChannel(0);
+        remember(name, 0);
+      }
+    } catch (e) {
+      fail("无法读取通道，请检查驱动和声卡连接 · " + String(e));
+    } finally {
+      wait(false);
+    }
+  }
   async function toggle() {
     wait(true);
     fail("");
@@ -534,7 +539,10 @@ function App() {
   const listen = (
     <button
       className={running ? "stop" : "primary"}
-      disabled={busy || (!running && !input)}
+      disabled={
+        busy ||
+        (!running && (!input || (!!plugin && (vst.scanning || vst.missing))))
+      }
       onClick={toggle}
     >
       {running ? <Square size={15} /> : <Play size={15} fill="currentColor" />}
@@ -564,7 +572,7 @@ function App() {
             >
               <GripVertical size={15} />
               <Activity size={18} /> FretType{" "}
-              <small>{plugin ? plugin.slice(0, -5) : profile.name}</small>
+              <small>{plugin ? shortName(plugin) : profile.name}</small>
             </div>
             {fx && (
               <button title="打开插件编辑器" onClick={() => effect(null)}>
@@ -667,7 +675,7 @@ function App() {
         <button
           className="icon"
           aria-label="显示设置"
-          title="显示设置 · FretType 0.7.3"
+          title="显示设置 · FretType 0.8.0"
           onClick={() => settings.current?.showModal()}
         >
           <Settings2 size={17} />
@@ -713,6 +721,7 @@ function App() {
           </label>
         </div>
       </dialog>
+      {vst.panel}
       <div className="controls panel">
         <SlidersHorizontal size={18} />
         <label>
@@ -738,7 +747,10 @@ function App() {
           className="icon"
           title="刷新输入设备"
           disabled={busy || running}
-          onClick={refresh}
+          onClick={() => {
+            void refresh();
+            void vst.refresh();
+          }}
         >
           <RefreshCw size={16} />
         </button>
@@ -748,6 +760,10 @@ function App() {
             disabled={busy || running}
             value={channel}
             onChange={(e) => {
+              if (e.target.value === "probe") {
+                void probe();
+                return;
+              }
               remember(name, +e.target.value);
               setChannel(+e.target.value);
             }}
@@ -757,6 +773,7 @@ function App() {
                 IN {i + 1}
               </option>
             ))}
+            {asio && <option value="probe">读取全部输入…</option>}
           </select>
         </label>
 
@@ -786,29 +803,35 @@ function App() {
           <select
             aria-label="选择效果器"
             value={selected}
-            disabled={busy || running}
+            title={selected || "选择效果器"}
+            disabled={busy || running || vst.scanning}
             onChange={(e) => {
-              pick(e.target.value);
-              try {
-                localStorage.setItem("last-vst3", e.target.value);
-              } catch {
-                fail("无法记住插件选择");
-                return;
-              }
+              vst.choose(e.target.value);
               bypassSet(false);
               fail("");
             }}
           >
             <option value="">干声 · 不加载插件</option>
-            {selected && !plugins.includes(selected) && (
-              <option value={selected}>{selected.slice(0, -5)}</option>
+            {(vst.missing || (selected && vst.scanning)) && (
+              <option value={selected}>
+                {shortName(selected)} · {vst.scanning ? "扫描中" : "未找到"}
+              </option>
             )}
-            {plugins.map((n) => (
-              <option key={n} value={n}>
-                {n.slice(0, -5)}
+            {vst.labels.map(({ path, label }) => (
+              <option key={path} value={path}>
+                {label}
               </option>
             ))}
           </select>
+          <button
+            className="icon vstManage"
+            disabled={busy || running}
+            aria-label="VST3 插件目录"
+            title="管理 VST3 目录和重新扫描"
+            onClick={vst.open}
+          >
+            <FolderOpen size={16} />
+          </button>
 
           <button
             disabled={!fx || busy}
@@ -994,11 +1017,17 @@ function App() {
                 ? "正在载入插件…"
                 : running
                   ? "停止音频后可更换插件"
-                  : plugin
-                    ? "启动音频后可编辑音色"
-                    : plugins.length
-                      ? "可选 VST3 · 默认干声"
-                      : "未找到 Neural DSP 插件"}
+                  : vst.scanning
+                    ? "正在扫描 VST3…"
+                    : vst.error
+                      ? "扫描失败，请检查插件目录"
+                      : vst.missing
+                        ? "插件未找到，请检查目录或选择干声"
+                        : plugin
+                          ? "启动音频后可编辑音色"
+                          : vst.labels.length
+                            ? "可选 VST3 · 默认干声"
+                            : "点文件夹图标添加 VST3 目录"}
           </span>
         )}
         {!mini && !minimized && <ResourceUsage />}

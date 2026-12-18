@@ -1,24 +1,5 @@
 mod asio;
 mod fx;
-const FX_DIR: &str =
-    r"G:/Guitar effects plugin/Neural DSP/Neural DSP/C/Program Files/Common Files/VST3/Neural DSP";
-pub fn plugins() -> Vec<String> {
-    let mut names = std::fs::read_dir(FX_DIR)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| {
-            let path = entry.path();
-            if path.extension()?.to_str()?.eq_ignore_ascii_case("vst3") && path.is_file() {
-                Some(path.file_name()?.to_str()?.to_owned())
-            } else {
-                None
-            }
-        })
-        .collect::<Vec<_>>();
-    names.sort();
-    names
-}
 #[derive(Default, Clone, Serialize)]
 struct FxStats {
     tone: &'static str,
@@ -80,19 +61,24 @@ pub struct Frame {
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
-pub fn focusrite() -> Option<Input> {
-    maolan_asio::drivers()
-        .ok()?
-        .iter()
-        .any(|d| d.name == asio::NAME)
-        .then(|| Input {
-            name: asio::NAME.into(),
+pub fn asio_devices() -> Vec<Input> {
+    let mut ds = maolan_asio::drivers()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|d| Input {
+            name: format!("ASIO · {}", d.name),
             channels: 2,
             rate: 0,
         })
+        .collect::<Vec<_>>();
+    ds.sort_by_key(|d| d.name != "ASIO · Focusrite USB ASIO");
+    ds
+}
+pub fn asio_channels(name: &str) -> Result<u16, String> {
+    asio::channels(name.strip_prefix("ASIO · ").ok_or("无效驱动")?)
 }
 pub fn devices() -> Result<Vec<Input>, String> {
-    let mut inputs: Vec<_> = focusrite().into_iter().collect();
+    let mut inputs: Vec<Input> = Vec::new();
     inputs.extend(
         cpal::default_host()
             .input_devices()
@@ -165,7 +151,7 @@ impl Session {
     }
     pub fn monitor(&self, db: Option<i32>) -> Result<(), String> {
         if self.buffer == 0 {
-            return Err("请使用 Focusrite USB ASIO".into());
+            return Err("请选择 ASIO 驱动".into());
         }
         let gain = match db {
             None => 0.,
@@ -251,18 +237,17 @@ where
 pub fn start(
     name: &str,
     ch: usize,
-    plugin: Option<String>,
+    plugin: Option<std::path::PathBuf>,
     tone_dir: std::path::PathBuf,
 ) -> Result<Session, String> {
-    if name == asio::NAME {
-        let path = match plugin {
-            None => None,
-            Some(file) if plugins().contains(&file) => {
-                Some(std::path::Path::new(FX_DIR).join(file))
-            }
-            _ => return Err("VST3 文件已移动或不可用".into()),
-        };
-        return asio::open(ch, Arc::new(Shared::default()), path, tone_dir);
+    if let Some(driver) = name.strip_prefix("ASIO · ") {
+        return asio::open(
+            driver.to_owned(),
+            ch,
+            Arc::new(Shared::default()),
+            plugin,
+            tone_dir,
+        );
     }
     let mut matches = cpal::default_host()
         .input_devices()

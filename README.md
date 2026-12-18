@@ -2,15 +2,23 @@
 
 用普通电吉他打字。把吉他接入声卡，FretType 会识别你弹出的单音，再按映射向目标窗口发送按键。也可以只看音高、调弦或监听效果器，不开启键盘输出。
 
-**[下载 Windows x64 便携版 · v0.7.3（4.1 MiB）](https://github.com/GeraltWu/FretType/releases/download/v0.7.3/FretType-0.7.3.zip)**　·　[最新版本](https://github.com/GeraltWu/FretType/releases/latest)　·　[使用指南](docs/GUIDE.md)
+**[下载 Windows x64 便携版 · v0.8.0（4.2 MiB）](https://github.com/GeraltWu/FretType/releases/download/v0.8.0/FretType-0.8.0.zip)**　·　[最新版本](https://github.com/GeraltWu/FretType/releases/latest)　·　[使用指南](docs/GUIDE.md)
 
 ![FretType 完整模式，左侧显示音高、输入波形和立体声电平，右侧编辑音高与按键的映射](docs/screenshots/monitor.png)
+
+## v0.8.0 · 声卡与效果器
+
+- **选择 ASIO 驱动**　输入设备列表会显示已注册的 64 位 ASIO 驱动。吉他接在第三路或更高的输入时，打开「通道」并选择「读取全部输入…」。
+- **查找 VST3 插件**　程序会搜索系统和用户的标准目录。若列表里没看到你的插件，停止音频，点击效果器右侧的文件夹图标，添加安装目录。程序会一并搜索子目录。
+- **恢复音色**　不同目录的同名插件分别保存音色。从旧版升级时，程序会尝试沿用原有 Neural DSP 目录和音色。
+
+[查看更新说明](https://github.com/GeraltWu/FretType/releases/tag/v0.8.0) · [声卡与插件设置](docs/GUIDE.md#windows-音频设备与-vst3-目录)
 
 ## 试试用六弦打出 `abc`
 
 准备一把标准调弦的电吉他、一块声卡和一个空白记事本窗口。只想试打字时，用 Windows 音频输入就够了，无需安装效果器。
 
-1. 解压下载的 ZIP，运行 `FretType-0.7.3.exe`。选择声卡和吉他所在的输入通道，点击「启动音频」。拨响最粗的六弦空弦，确认音高表显示 **E2**。
+1. 解压下载的 ZIP，运行 `FretType-0.8.0.exe`。选择声卡和吉他所在的输入通道，点击「启动音频」。拨响最粗的六弦空弦，确认音高表显示 **E2**。
 2. 在「键位映射」的配置中选择「字母 A–Z」，点击「应用映射」。把输入法切换到英文，关闭大写锁定。
 3. 点击「开启键盘输出」，在 15 秒内切到空白记事本，等半秒。按下表从左到右拨弦，每次先止住上一个音。
 
@@ -39,16 +47,16 @@
 
 切到其他应用时，用置顶悬浮窗控制音频、返听和键盘输出。最小化后界面暂停刷新，音频处理继续运行。
 
-*截图来自 v0.7.0 和 v0.7.2 的实际运行界面，键位与电平为演示时的设置和读数。*
+*主界面截图来自 v0.8.0，其他截图来自 v0.7.0 和 v0.7.2，键位与电平为演示时的设置和读数。*
 
 ## 兼容性与限制
 
-| 项目 | v0.7.3 支持情况 |
+| 项目 | v0.8.0 支持情况 |
 | --- | --- |
-| 系统 | Windows x64，需要 WebView2 运行时。暂无 macOS 或 Linux 版本。 |
-| 音高识别 | 支持 WASAPI 输入。以单音为主，快速连拨可能漏判，不能同时识别和弦中的多个音。 |
-| 低延迟返听 | 当前仅接入 Focusrite USB ASIO 的 IN 1 / IN 2 和 OUT 1 / 2，使用 Scarlett 2i2 测试。 |
-| VST3 | 已用 Neural DSP Archetype Nolly 测试。当前只扫描[代码中指定的目录](src-tauri/src/audio.rs#L3-L4)，其他位置的插件不会自动出现。下载包不含插件及声卡驱动。 |
+| 系统 | Windows x64，需要 WebView2 运行时。下载包不含声卡驱动或商业插件。 |
+| 音高识别 | 可通过 WASAPI 或 ASIO 输入。以单音为主，快速连拨可能漏判，暂不支持同时识别和弦中的多个音。 |
+| 低延迟返听 | 需要 ASIO 驱动，选择一路输入，输出固定为 OUT 1/2。已实测 Scarlett 2i2，其他型号的兼容性取决于驱动。 |
+| VST3 | 支持 Windows x64 单文件和标准目录包。一次加载一个立体声效果器，已实测 Neural DSP Archetype Nolly。扫描到插件不代表一定能加载。 |
 
 ## 文档与开发
 

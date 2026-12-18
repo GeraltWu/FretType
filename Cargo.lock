@@ -980,7 +980,7 @@ dependencies = [
 
 [[package]]
 name = "frettype"
-version = "0.7.3"
+version = "0.8.0"
 dependencies = [
  "cpal",
  "frettype-core",
@@ -991,6 +991,7 @@ dependencies = [
  "rtrb",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tempfile",

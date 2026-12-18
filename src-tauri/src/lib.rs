@@ -1,3 +1,4 @@
+mod catalog;
 mod output;
 mod profiles;
 mod usage;
@@ -29,8 +30,14 @@ fn monitor(state: tauri::State<State>, db: Option<i32>) -> Result<(), String> {
         .monitor(db)
 }
 #[tauri::command]
-fn focusrite() -> Option<Input> {
-    audio::focusrite()
+fn asio_devices() -> Vec<Input> {
+    audio::asio_devices()
+}
+#[tauri::command]
+async fn asio_channels(name: String) -> Result<u16, String> {
+    tauri::async_runtime::spawn_blocking(move || audio::asio_channels(&name))
+        .await
+        .map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn devices() -> Result<Vec<Input>, String> {
@@ -48,12 +55,6 @@ fn effect(state: tauri::State<State>, bypass: Option<bool>) -> Result<(), String
         .effect(bypass)
 }
 #[tauri::command]
-async fn plugins() -> Result<Vec<String>, String> {
-    tauri::async_runtime::spawn_blocking(audio::plugins)
-        .await
-        .map_err(|e| e.to_string())
-}
-#[tauri::command]
 async fn start(
     app: tauri::AppHandle,
     name: String,
@@ -61,6 +62,9 @@ async fn start(
     plugin: Option<String>,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let plugin = plugin
+            .map(|path| catalog::resolve(&app.state::<catalog::Index>(), &path))
+            .transpose()?;
         let state = app.state::<State>();
         let mut slot = state.lock().unwrap();
         *slot = None;
@@ -98,6 +102,7 @@ fn snapshot(state: tauri::State<State>) -> Result<Frame, String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(State::default())
+        .manage(catalog::Index::default())
         .manage(Mutex::new(usage::Sampler::default()))
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
@@ -105,10 +110,11 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            focusrite,
+            asio_devices,
+            asio_channels,
             usage::usage,
             effect,
-            plugins,
+            catalog::plugins,
             monitor,
             devices,
             start,

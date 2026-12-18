@@ -77,7 +77,7 @@ fn file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .map_err(err)?
         .join("profiles-v1.json"))
 }
-fn write(path: &Path, data: &impl Serialize) -> Result<(), String> {
+pub(crate) fn write(path: &Path, data: &impl Serialize) -> Result<(), String> {
     let dir = path.parent().ok_or("文件路径无效")?;
     fs::create_dir_all(dir).map_err(err)?;
     let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(err)?;
@@ -87,7 +87,7 @@ fn write(path: &Path, data: &impl Serialize) -> Result<(), String> {
     tmp.persist(path).map_err(err)?;
     Ok(())
 }
-fn read<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, String> {
+pub(crate) fn read<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, String> {
     let mut buf = Vec::new();
     fs::File::open(path)
         .map_err(err)?
