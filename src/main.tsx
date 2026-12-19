@@ -1,7 +1,9 @@
+import { Recognition, savedLevels } from "./Recognition";
+import { motionLabel, strength, type Levels } from "./metrics";
 import { usePlugins, shortName } from "./usePlugins";
 import { FolderOpen } from "lucide-react";
 import { useMinimized } from "./useMinimized";
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, useSyncExternalStore } from "react";
 import { ResourceUsage } from "./ResourceUsage";
 import { StereoMeter, Scale } from "./StereoMeter";
 import { Headphones, VolumeX } from "lucide-react";
@@ -9,8 +11,11 @@ import { useMini } from "./mini";
 import { PictureInPicture2, Maximize2, GripVertical } from "lucide-react";
 import { keyName } from "./profiles";
 import { Studio } from "./Studio";
+import { lazy, Suspense } from "react";
+import { BookOpen } from "lucide-react";
+const Practice = lazy(() => import("./Practice"));
 import { Fretboard } from "./Fretboard";
-import { initial, type Profile } from "./profiles";
+import { tunings, buildPresets, initial, type Profile } from "./profiles";
 
 import { Mapping, type Status } from "./Mapping";
 import { createRoot } from "react-dom/client";
@@ -29,6 +34,8 @@ import {
 import "./style.css";
 import "./studio.css";
 import "./layout.css";
+import "./practice.css";
+import "./wide.css";
 import {
   Settings2,
   X,
@@ -54,9 +61,17 @@ type Frame = {
   buffer: number;
   output: Status;
   count: number;
+  power: number | null;
   active: number | null;
   pending: boolean;
-  entries: { at: number; kind: string; midi: number | null }[];
+  entries: {
+    strength: number | null;
+    motion: number;
+    technique: string | null;
+    at: number;
+    kind: string;
+    midi: number | null;
+  }[];
   rate: number;
   db: number;
   peak: number;
@@ -68,7 +83,7 @@ type Frame = {
 };
 const names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 const note = (n: number) => names[n % 12] + (Math.floor(n / 12) - 1);
-function Dial({ frame: f }: { frame?: Frame }) {
+function Dial({ frame: f, tuning }: { frame?: Frame; tuning: number[] }) {
   const cents = f?.cents ?? 0;
   const active = f?.midi != null;
   const good = active && Math.abs(cents) <= 5;
@@ -145,10 +160,9 @@ function Dial({ frame: f }: { frame?: Frame }) {
         </div>
       </div>
       <div className="strings">
-        <span>标准调弦</span>
-        {[40, 45, 50, 55, 59, 64].map((n, i) => (
+        {tuning.map((n, i) => (
           <div className={f?.midi === n ? "selected" : ""} key={n}>
-            <small>{6 - i}</small>
+            <small>{tuning.length - i}</small>
             {note(n)}
           </div>
         ))}
@@ -217,7 +231,15 @@ function Signal({ frame: f }: { frame?: Frame }) {
     </section>
   );
 }
-function Events({ f, running }: { f?: Frame; running: boolean }) {
+function Events({
+  f,
+  running,
+  levels,
+}: {
+  levels: Levels;
+  f?: Frame;
+  running: boolean;
+}) {
   const entries = f?.entries.slice().reverse() ?? [];
   return (
     <section className="events panel">
@@ -250,8 +272,32 @@ function Events({ f, running }: { f?: Frame; running: boolean }) {
               }
             >
               <time>{(e.at / 1000).toFixed(3)}</time>
-              <strong>{e.midi == null ? "—" : note(e.midi)}</strong>
-              <span>{e.kind}</span>
+              <strong>
+                {e.technique === "左手制音"
+                  ? "×"
+                  : e.midi == null
+                    ? "—"
+                    : note(e.midi)}
+              </strong>
+              <span
+                title={
+                  e.kind +
+                  (e.strength == null
+                    ? ""
+                    : " · " + e.strength.toFixed(1) + " dBFS")
+                }
+              >
+                {e.motion || e.technique ? (
+                  <b className="techLabel">
+                    {e.technique === "左手制音"
+                      ? e.technique
+                      : motionLabel(e.motion) || e.technique}
+                  </b>
+                ) : (
+                  e.kind
+                )}
+                {e.strength != null ? " " + strength(e.strength, levels) : ""}
+              </span>
             </div>
           ))
         ) : (
@@ -269,6 +315,25 @@ function Events({ f, running }: { f?: Frame; running: boolean }) {
   );
 }
 
+function useWideLayout(perform: boolean) {
+  const query = useMemo(
+    () =>
+      window.matchMedia(
+        perform
+          ? "(min-width:1100px) and (min-height:760px)"
+          : "(min-width:1440px) and (min-height:760px)",
+      ),
+    [perform],
+  );
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    [query],
+  );
+  return useSyncExternalStore(subscribe, () => query.matches);
+}
 function useDisplaySetting(key: string, initial: boolean) {
   const [flag, setFlag] = useState(() => {
     try {
@@ -301,7 +366,31 @@ const ProfileControls = memo(Studio);
 const MapControls = memo(Mapping);
 function App() {
   const { mini, change, changing, issue, drag } = useMini();
-  const [profile, updateProfile] = useState<Profile>(initial);
+  const [tune, setTune] = useState(() => {
+    const id = recall("guitar-tuning", "标准调弦");
+    return Object.hasOwn(tunings, id) ? id : "标准调弦";
+  });
+  const tuning = tunings[tune];
+
+  const [presets, setPresets] = useState(() => buildPresets(tuning));
+  const [profile, updateProfile] = useState<Profile>(() => ({
+    ...initial,
+    name: presets[0].name,
+    rows: presets[0].rows,
+  }));
+  function retune(title: string) {
+    const next = buildPresets(tunings[title]);
+    const idx = presets.findIndex((p) => p.rows === profile.rows);
+    if (idx >= 0)
+      updateProfile({ ...profile, name: next[idx].name, rows: next[idx].rows });
+    setPresets(next);
+    setTune(title);
+    try {
+      localStorage.setItem("guitar-tuning", title);
+    } catch {
+      fail("无法保存调弦");
+    }
+  }
   const [board, setBoard] = useState(false),
     [loaded, ready] = useState(false);
   const clearRequest = useCallback(() => selectFret(null), []);
@@ -320,6 +409,29 @@ function App() {
   const locked = !!frame?.output.enabled || !loaded;
   const input = inputs.find((d) => d.name === name);
 
+  const levelKey = "recognition-v1:" + JSON.stringify([name, channel]);
+  const [levelRevision, bump] = useState(0);
+  const levels = useMemo(
+    () => savedLevels(levelKey),
+    [levelKey, levelRevision],
+  );
+  const techKey = "techniques:" + levelKey;
+  const rawMode = Number(recall(techKey, "4"));
+  const techniques =
+    Number.isInteger(rawMode) && rawMode >= 0 && rawMode <= 255
+      ? rawMode & 254
+      : 4;
+  async function changeTechniques(next: number) {
+    if (running)
+      await invoke("threshold", { gate: levels.gate, techniques: next });
+    localStorage.setItem(techKey, String(next));
+    bump((v) => v + 1);
+  }
+  async function setLevels(next: Levels) {
+    if (running) await invoke("threshold", { gate: next.gate, techniques });
+    localStorage.setItem(levelKey, JSON.stringify(next));
+    bump((v) => v + 1);
+  }
   const asio = input?.rate === 0;
   const [audible, hear] = useState(false),
     [volume, level] = useState(() => {
@@ -336,14 +448,20 @@ function App() {
   const mode = wet ? "效果" : "干声";
 
   const settings = useRef<HTMLDialogElement>(null);
-  const [playOnly, setPlay] = useState(false);
+  const [page, setPage] = useState<"full" | "play" | "practice">("full");
+  const [audioDetails, expandAudio] = useState(false);
+  const [visited, visit] = useState(false);
   const [events, setEvents] = useState(false);
   const [wave, setWave] = useDisplaySetting("wave", true);
   const [dense, setDense] = useDisplaySetting("compact", false);
   const [meter, showMeter] = useDisplaySetting("meter", true);
-  const perform = playOnly && !locked && batch === null;
+  const restricted = locked || batch !== null;
+  const perform = page === "play" && !restricted;
+  const practice = page === "practice" && !restricted && !mini;
+  const wide = useWideLayout(perform) && !mini && !practice;
+  const compactAudio = practice && !audioDetails;
   useEffect(() => {
-    if (frame?.output.enabled) setPlay(false);
+    if (frame?.output.enabled) setPage("full");
   }, [frame?.output.enabled]);
 
   async function effect(value: boolean | null) {
@@ -480,6 +598,12 @@ function App() {
       } else {
         bypassSet(false);
         await invoke("start", { name, channel, plugin: plugin || null });
+        try {
+          await invoke("threshold", { gate: levels.gate, techniques });
+        } catch (e) {
+          await invoke("stop");
+          throw e;
+        }
         save(undefined);
         run(true);
       }
@@ -536,6 +660,65 @@ function App() {
   );
   const pitch = frame?.active ?? frame?.midi;
   const mapped = profile.rows.find((r) => r.midi === pitch);
+  const history = (frame ?? saved)?.entries;
+  const last = history?.at(-1);
+  const tagged =
+    last?.kind === "结束" && !last.technique ? history?.at(-2) : last;
+  const tag = tagged && (motionLabel(tagged.motion) || tagged.technique);
+  const recognition = (
+    <Recognition
+      key={levelKey}
+      techniques={techniques}
+      setTechniques={changeTechniques}
+      running={running}
+      locked={locked || busy}
+      levels={levels}
+      apply={setLevels}
+      note={note}
+    />
+  );
+  const tuneChoice = (
+    <select
+      className="tuneChoice"
+      aria-label="吉他调弦"
+      title={
+        "调弦 · " +
+        tuning.map(note).join(" ") +
+        " · 仅内置预设跟随，已保存和手动映射保持原音高"
+      }
+      disabled={locked || batch !== null}
+      value={tune}
+      onChange={(e) => retune(e.target.value)}
+    >
+      {Object.keys(tunings).map((n) => (
+        <option key={n}>{n}</option>
+      ))}
+    </select>
+  );
+  const returnControls = (
+    <div className="returnStrip">
+      {sound}
+      <input
+        aria-label="返听音量"
+        type="range"
+        min="-60"
+        max="0"
+        step="1"
+        value={volume}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          level(v);
+          try {
+            localStorage.setItem("monitor-db", String(v));
+          } catch {
+            fail("无法记住返听音量");
+          }
+          if (audible) void changeSound(true, v);
+        }}
+      />
+      <output>{volume} dB</output>
+    </div>
+  );
   const listen = (
     <button
       className={running ? "stop" : "primary"}
@@ -555,7 +738,8 @@ function App() {
         mini
           ? "miniMode"
           : "desk" +
-            (perform ? " perform" : "") +
+            (perform ? " perform" : practice ? " studying" : "") +
+            (wide ? " wide" : "") +
             (dense ? " dense" : "") +
             (wave ? "" : " noWave")
       }
@@ -637,7 +821,10 @@ function App() {
         </b>
 
         <div className="seg modeSelect">
-          <button aria-pressed={!perform} onClick={() => setPlay(false)}>
+          <button
+            aria-pressed={!perform && !practice}
+            onClick={() => setPage("full")}
+          >
             <PanelsTopLeft size={15} />
             完整模式
           </button>
@@ -651,10 +838,28 @@ function App() {
                   ? "请先暂停键盘输出"
                   : "收起键位映射"
             }
-            onClick={() => setPlay(true)}
+            onClick={() => setPage("play")}
           >
             <Guitar size={15} />
             演奏模式
+          </button>
+          <button
+            aria-pressed={practice}
+            disabled={restricted}
+            title={
+              batch
+                ? "请先完成批量绑定"
+                : locked
+                  ? "请先暂停键盘输出"
+                  : "音阶、和弦与 CAGED 指形"
+            }
+            onClick={() => {
+              visit(true);
+              setPage("practice");
+            }}
+          >
+            <BookOpen size={15} />
+            练习模式
           </button>
         </div>
         <span className={"status " + (running ? "live" : "")}>
@@ -675,7 +880,7 @@ function App() {
         <button
           className="icon"
           aria-label="显示设置"
-          title="显示设置 · FretType 0.8.0"
+          title="显示设置 · FretType 0.18.1"
           onClick={() => settings.current?.showModal()}
         >
           <Settings2 size={17} />
@@ -722,79 +927,100 @@ function App() {
         </div>
       </dialog>
       {vst.panel}
-      <div className="controls panel">
-        <SlidersHorizontal size={18} />
-        <label>
-          输入设备
-          <select
-            title={name}
-            disabled={busy || running}
-            value={name}
-            onChange={(e) => {
-              remember(e.target.value, 0);
-              setName(e.target.value);
-              setChannel(0);
-            }}
+      {practice && (
+        <div className="practiceStrip">
+          <button
+            aria-expanded={audioDetails}
+            onClick={() => expandAudio(!audioDetails)}
           >
-            {inputs.map((d) => (
-              <option key={d.name} value={d.name}>
-                {d.rate === 0 ? d.name : "WASAPI · " + d.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="icon"
-          title="刷新输入设备"
-          disabled={busy || running}
-          onClick={() => {
-            void refresh();
-            void vst.refresh();
-          }}
-        >
-          <RefreshCw size={16} />
-        </button>
-        <label>
-          通道
-          <select
-            disabled={busy || running}
-            value={channel}
-            onChange={(e) => {
-              if (e.target.value === "probe") {
-                void probe();
-                return;
-              }
-              remember(name, +e.target.value);
-              setChannel(+e.target.value);
-            }}
-          >
-            {Array.from({ length: input?.channels ?? 0 }, (_, i) => (
-              <option value={i} key={i}>
-                IN {i + 1}
-              </option>
-            ))}
-            {asio && <option value="probe">读取全部输入…</option>}
-          </select>
-        </label>
-
-        <div className="driverReadout">
-          {asio ? (
-            frame?.buffer ? (
-              <>
-                <strong>{frame.rate / 1000} kHz</strong>
-                <span>{frame.buffer} samples</span>
-                <span>OUT 1 + 2</span>
-              </>
-            ) : (
-              "采样率与缓冲跟随 ASIO 驱动"
-            )
-          ) : (
-            "WASAPI · 仅识别"
-          )}
+            <SlidersHorizontal size={14} />
+            音频设置
+            <ChevronDown size={14} />
+          </button>
+          {tuneChoice}
+          <span className="practiceDevice" title={name}>
+            {input ? name + " · IN " + (channel + 1) : "未选择输入设备"}
+            {asio && selected ? " · " + shortName(selected) : ""}
+          </span>
+          {compactAudio && asio && returnControls}
+          {audioDetails && recognition}
         </div>
-      </div>
+      )}
+      {!compactAudio && (
+        <div className="controls panel">
+          <SlidersHorizontal size={18} />
+          <label>
+            输入设备
+            <select
+              title={name}
+              disabled={busy || running}
+              value={name}
+              onChange={(e) => {
+                remember(e.target.value, 0);
+                setName(e.target.value);
+                setChannel(0);
+              }}
+            >
+              {inputs.map((d) => (
+                <option key={d.name} value={d.name}>
+                  {d.rate === 0 ? d.name : "WASAPI · " + d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="icon"
+            title="刷新输入设备"
+            disabled={busy || running}
+            onClick={() => {
+              void refresh();
+              void vst.refresh();
+            }}
+          >
+            <RefreshCw size={16} />
+          </button>
+          <label>
+            通道
+            <select
+              disabled={busy || running}
+              value={channel}
+              onChange={(e) => {
+                if (e.target.value === "probe") {
+                  void probe();
+                  return;
+                }
+                remember(name, +e.target.value);
+                setChannel(+e.target.value);
+              }}
+            >
+              {Array.from({ length: input?.channels ?? 0 }, (_, i) => (
+                <option value={i} key={i}>
+                  IN {i + 1}
+                </option>
+              ))}
+              {asio && <option value="probe">读取全部输入…</option>}
+            </select>
+          </label>
 
-      {asio && !mini && (
+          <div className="driverReadout">
+            {asio ? (
+              frame?.buffer ? (
+                <>
+                  <strong>{frame.rate / 1000} kHz</strong>
+                  <span>{frame.buffer} samples</span>
+                  <span>OUT 1 + 2</span>
+                </>
+              ) : (
+                "采样率与缓冲跟随 ASIO 驱动"
+              )
+            ) : (
+              "WASAPI · 仅识别"
+            )}
+          </div>
+        </div>
+      )}
+
+      {asio && !mini && !compactAudio && (
         <div className="fxbar">
           <span className={"fxbadge " + (fx && !bypass ? "active" : "")}>
             <SlidersVertical size={16} />
@@ -847,30 +1073,7 @@ function App() {
           >
             {fx && bypass ? "恢复效果" : "旁通"}
           </button>
-          <div className="soundGroup">
-            <div className="returnStrip">
-              {sound}
-              <input
-                aria-label="返听音量"
-                type="range"
-                min="-60"
-                max="0"
-                step="1"
-                value={volume}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  level(v);
-                  try {
-                    localStorage.setItem("monitor-db", String(v));
-                  } catch {
-                    fail("无法记住返听音量");
-                  }
-                  if (audible) void changeSound(true, v);
-                }}
-              />
-              <output>{volume} dB</output>
-            </div>
-          </div>
+          <div className="soundGroup">{returnControls}</div>
         </div>
       )}
 
@@ -880,17 +1083,32 @@ function App() {
         </p>
       )}
       <div className="workspace">
-        {!mini && (
+        {visited && (
+          <div className="practicePane" hidden={!practice}>
+            <Suspense fallback={<p>正在加载练习指板…</p>}>
+              <Practice
+                active={practice}
+                tuning={tuning}
+                live={practice ? frame?.midi : null}
+                running={running}
+              />
+            </Suspense>
+          </div>
+        )}
+        {!mini && !practice && (
           <div className={"monitorStack" + (events ? " expanded" : "")}>
             <div className="monitorHead">
-              <div className="seg switchView">
-                <button aria-pressed={!board} onClick={() => setBoard(false)}>
-                  演奏监视
-                </button>
-                <button aria-pressed={board} onClick={() => setBoard(true)}>
-                  吉他指板
-                </button>
-              </div>
+              {!wide && (
+                <div className="seg switchView">
+                  <button aria-pressed={!board} onClick={() => setBoard(false)}>
+                    演奏监视
+                  </button>
+                  <button aria-pressed={board} onClick={() => setBoard(true)}>
+                    吉他指板
+                  </button>
+                </div>
+              )}
+              {tuneChoice}
               <small>
                 {pitch != null
                   ? note(pitch) +
@@ -901,24 +1119,32 @@ function App() {
               </small>
             </div>
             <div className="instruments">
-              {board ? (
+              {(wide || board) && (
                 <Fretboard
+                  tuning={tuning}
+                  title={tune}
                   batch={batch}
                   rows={profile.rows}
                   note={note}
                   live={frame?.midi}
                   locked={locked}
                   choose={(midi) => {
-                    setPlay(false);
+                    setPage("full");
                     selectFret({ midi });
                   }}
                 />
-              ) : (
-                <Dial frame={frame} />
+              )}
+              {(wide || !board) && <Dial frame={frame} tuning={tuning} />}
+              {wide && (
+                <Events levels={levels} f={frame ?? saved} running={running} />
               )}
               <div className="monitorDetail">
-                {events ? (
-                  <Events f={frame ?? saved} running={running} />
+                {!wide && events ? (
+                  <Events
+                    levels={levels}
+                    f={frame ?? saved}
+                    running={running}
+                  />
                 ) : (
                   <Signal frame={frame} />
                 )}
@@ -942,21 +1168,41 @@ function App() {
                 )}
               </div>
             </div>
-            <button
-              className="eventToggle"
-              aria-expanded={events}
-              onClick={() => setEvents(!events)}
-            >
-              <ListMusic size={16} />
-              {events ? "返回输入信号" : "拨弦记录"}
-              <em>{(frame ?? saved)?.count ?? 0}</em>
-              <ChevronDown size={15} />
-            </button>
+            <div className="labBar">
+              {wide ? (
+                tag && <span className="techLabel">{tag}</span>
+              ) : (
+                <button
+                  className="eventToggle"
+                  aria-expanded={events}
+                  onClick={() => setEvents(!events)}
+                >
+                  <ListMusic size={16} />
+                  {events ? "返回输入信号" : "拨弦记录"}
+                  <em>{(frame ?? saved)?.count ?? 0}</em>
+                  {tag && <span className="techLabel">{tag}</span>}
+                  <ChevronDown size={15} />
+                </button>
+              )}
+              {!!(techniques & 64) && running && (
+                <span
+                  className="powerTag"
+                  title="实验性强力和弦识别 · 不发送按键"
+                >
+                  {frame?.power != null
+                    ? names[frame.power % 12] + "5"
+                    : "强力 · —"}
+                </span>
+              )}
+              {recognition}
+            </div>
           </div>
         )}
         <div className="lower panel">
           <div className="studioDock">
             <ProfileControls
+              tuning={tuning}
+              presets={presets}
               p={profile}
               apply={updateProfile}
               note={note}
@@ -965,6 +1211,7 @@ function App() {
             />
           </div>
           <MapControls
+            tuning={tuning}
             mini={mini ? { listen, issue: issue || error } : undefined}
             batch={batch}
             setBatch={setBatch}
@@ -1027,7 +1274,9 @@ function App() {
                           ? "启动音频后可编辑音色"
                           : vst.labels.length
                             ? "可选 VST3 · 默认干声"
-                            : "点文件夹图标添加 VST3 目录"}
+                            : compactAudio
+                              ? "展开音频设置可添加 VST3 目录"
+                              : "点文件夹图标添加 VST3 目录"}
           </span>
         )}
         {!mini && !minimized && <ResourceUsage />}

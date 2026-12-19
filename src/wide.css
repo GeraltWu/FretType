@@ -1,0 +1,287 @@
+/* A single monitor toolbar above the simultaneous instrument panels. */
+.desk.wide,
+.desk.studying {
+  max-width: 1920px;
+}
+.desk.wide:not(.perform) .workspace {
+  grid-template-columns: minmax(0, 1fr) clamp(465px, 30vw, 560px);
+}
+.wide .monitorStack {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.wide .labBar {
+  grid-column: 2;
+  grid-row: 1;
+}
+.wide .monitorHead {
+  justify-content: flex-start;
+  gap: 16px;
+}
+.wide .monitorHead .tuneChoice {
+  margin-right: 0;
+  height: 32px;
+  max-width: 164px;
+  padding-inline: 10px;
+}
+.wide .monitorHead small {
+  font-size: 14px;
+}
+.desk.wide .instruments {
+  grid-column: 1/-1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: "dial neck" "signal events";
+  gap: var(--gap);
+}
+.wide .dial {
+  grid-area: dial;
+}
+.wide .neck {
+  grid-area: neck;
+}
+.wide .monitorDetail {
+  grid-area: signal;
+}
+.wide .instruments > .events {
+  grid-area: events;
+}
+.desk.wide.perform .instruments {
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: "dial signal events" "neck neck neck";
+}
+.desk.wide .neck {
+  padding: 14px;
+  gap: 12px;
+}
+.wide .neckbar small {
+  order: 0;
+  width: auto;
+  flex: 1;
+  font-size: 13px;
+}
+.wide .neckbar b {
+  font-size: 14px;
+}
+.desk.wide .neck .wire button span {
+  font-size: 13px;
+  min-width: min(26px, 100%);
+}
+.wide .neck .wire > span small {
+  font-size: 12px;
+}
+.wide .neck .frets .wire,
+.wide .neck .frets .fnums {
+  min-width: 792px;
+}
+.wide .neckbar .switch {
+  margin-left: 0;
+}
+.wide .instruments .scroll {
+  min-height: 0;
+}
+@media (min-width: 1100px) and (min-height: 820px) {
+  .desk:not(.dense) {
+    --pad: 18px;
+    --gap: 16px;
+  }
+  .desk:not(.dense) .profileRow button,
+  .desk:not(.dense) .profileRow select {
+    font-size: 13px;
+    height: 34px;
+  }
+  .desk:not(.dense) .monitorStack .label {
+    font-size: 16px;
+  }
+  .desk:not(.dense) .monitorStack .reading {
+    font-size: 14px;
+  }
+}
+.practice .hearChord {
+  background: #304f8d;
+  color: #f5f8ff;
+  border-color: #557acf;
+  gap: 6px;
+}
+.practice .hearChord:hover {
+  background: #3e64ae;
+}
+.prInfoTitle,
+.prFeedback {
+  display: none;
+}
+@media (max-width: 830px) {
+  .practice .prControls button {
+    padding-inline: 8px;
+  }
+  .practice .prControls select:nth-of-type(2) {
+    min-width: 0;
+    max-width: 156px;
+  }
+}
+@media (min-width: 1100px) and (min-height: 820px) {
+  .desk .practice .prBody {
+    padding: 20px 24px;
+    justify-content: safe center;
+  }
+  .desk .practice .prBoard {
+    max-height: clamp(385px, 30vw, 480px);
+  }
+  .desk .practice .prWire button span {
+    --dot: clamp(29px, 2.1vw, 38px);
+    font-size: clamp(14px, 1vw, 17px);
+  }
+  .practice .prWire {
+    font-size: 14px;
+  }
+  .practice .prDots {
+    font-size: 10px;
+  }
+  .practice .prLegend {
+    font-size: 13px;
+    gap: 22px;
+    margin: 16px 0 20px;
+  }
+  .practice .prLegend small {
+    display: none;
+  }
+  .practiceInfo {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr) minmax(
+        175px,
+        0.62fr
+      );
+    gap: 14px;
+  }
+  .practiceInfo > div {
+    background: #1e2736;
+    border: 1px solid #344052;
+    border-radius: 12px;
+    padding: 16px;
+    display: block;
+  }
+  .prInfoTitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #e2eaf9;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+  .prInfoTitle small {
+    font-weight: 400;
+  }
+  .practiceInfo .prNotes {
+    gap: 6px;
+  }
+  .practiceInfo .prNotes button {
+    min-width: 0;
+    padding-inline: 2px;
+    background: #27354a;
+  }
+  .practiceInfo .prNotes button.heard {
+    background: #5de6b4;
+  }
+  .practiceInfo .prFeedback strong {
+    font-size: 28px;
+    color: #6ee3bf;
+    margin-right: 12px;
+  }
+  .prFeedback span {
+    color: #bccbe0;
+    font-size: 13px;
+  }
+  .practice .prHint {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .desk .practice .prBody {
+    padding: 26px 32px;
+  }
+  .practice .prRow {
+    margin: 16px 0 22px;
+  }
+  .practice .prControls button,
+  .practice .prRow button,
+  .practice .prControls select,
+  .practice .prRow select {
+    height: 36px;
+    font-size: 14px;
+  }
+  .practice .prControls .seg button {
+    height: 32px;
+  }
+  .practiceInfo > div {
+    padding: 22px;
+  }
+  .practiceInfo .prNotes button {
+    height: 58px;
+    font-size: 17px;
+  }
+  .practice .prInfoTitle {
+    font-size: 16px;
+  }
+  .practice .prInfoTitle small,
+  .practice .prNotes small {
+    font-size: 14px;
+  }
+  .practice .prLegend {
+    margin: 18px 0 24px;
+  }
+}
+
+@media (min-width: 2100px) and (min-height: 1200px) {
+  .desk {
+    --uiScale: 1.15;
+    zoom: var(--uiScale);
+    height: calc(100dvh / var(--uiScale));
+  }
+}
+@media (min-width: 2400px) and (min-height: 1320px) {
+  .desk {
+    --uiScale: 1.3;
+  }
+}
+@media (min-width: 3000px) and (min-height: 1600px) {
+  .desk {
+    --uiScale: 1.55;
+  }
+}
+@media (min-width: 3700px) and (min-height: 1960px) {
+  .desk {
+    --uiScale: 1.85;
+  }
+}
+@media (max-width: 1350px) {
+  .desk.wide.perform .instruments {
+    grid-template-columns: 1fr 1.24fr 1fr;
+  }
+  .desk.wide .monitorDetail > section {
+    padding-inline: 10px;
+  }
+  .wide .levelRack {
+    padding-inline: 4px;
+  }
+  .wide .stripChannel {
+    width: 29px;
+  }
+}
+@media (max-height: 870px) {
+  .desk.wide .neck {
+    padding: 10px;
+    gap: 6px;
+  }
+  .desk.wide .instruments > section:not(.neck),
+  .desk.wide .monitorDetail > section {
+    padding-block: 10px;
+  }
+  .desk.wide .instruments {
+    gap: 12px;
+  }
+}

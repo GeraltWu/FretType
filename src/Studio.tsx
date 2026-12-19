@@ -17,18 +17,22 @@ import {
   pitches,
   keyName,
   generate,
-  presets,
+  buildPresets,
   scales,
 } from "./profiles";
 type LibraryData = { version: 1; profiles: Profile[]; selected: string | null };
 const tabs = ["内置预设", "映射生成器", "我的配置", "保存与导出"];
 export function Studio({
+  tuning,
+  presets,
   p,
   apply,
   note,
   locked,
   ready,
 }: {
+  tuning: number[];
+  presets: ReturnType<typeof buildPresets>;
   p: Profile;
   apply: (p: Profile) => void;
   note: (m: number) => string;
@@ -46,10 +50,16 @@ export function Studio({
   const [tab, select] = useState(0),
     [pre, preset] = useState(0);
   const [sequence, seq] = useState("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
-    [root, start] = useState(40),
+    [root, start] = useState(tuning[0]),
     [scale, rule] = useState<Scale>("半音递增"),
     [intervals, steps] = useState("2, 2, 3, 2, 3"),
     [hold, mode] = useState(false);
+  useEffect(() => {
+    start(tuning[0]);
+    setPending(undefined);
+    saveBackup(undefined);
+    if (presets.some((preset) => preset.rows === p.rows)) base(p);
+  }, [tuning]);
   const [name, rename] = useState(""),
     [message, info] = useState("");
   const [chosen, choose] = useState<Profile>();
@@ -102,7 +112,7 @@ export function Studio({
       wait(false);
     }
   }
-  const draft: Profile = { ...p, name: name.trim() };
+  const draft: Profile = { ...p, rows: [...p.rows], name: name.trim() };
   const existing = lib.profiles.some((a) => a.name === draft.name);
   async function save() {
     if (existing && confirm !== "save") {
@@ -154,7 +164,7 @@ export function Studio({
       preview = {
         ...p,
         name: "自定义 · " + scale,
-        rows: generate(sequence, root, scale, intervals, hold),
+        rows: generate(sequence, root, scale, intervals, hold, tuning),
       };
     } catch (e) {
       err = (e as Error).message;
@@ -327,7 +337,7 @@ export function Studio({
                       ))}
                     </select>
                   </label>
-                  {scale !== "六根空弦" && (
+                  {scale !== "全部空弦" && (
                     <label>
                       起始音
                       <select

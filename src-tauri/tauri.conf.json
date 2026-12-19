@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "FretType",
-  "version": "0.8.0",
+  "version": "0.18.1",
   "identifier": "app.frettype.monitor",
   "build": {
     "frontendDist": "../dist",

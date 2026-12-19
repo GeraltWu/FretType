@@ -1,0 +1,527 @@
+.desk.studying .workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk.studying .lower,
+.practicePane[hidden] {
+  display: none;
+}
+.practicePane {
+  min-height: 0;
+  min-width: 0;
+}
+.desk .practice.panel {
+  padding: 0;
+  background: #181f2b;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.practiceStrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  background: #1c2432;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.practiceStrip button,
+.practiceStrip select {
+  height: 32px;
+  flex: none;
+}
+.practiceStrip button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.practiceDevice {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #a2afc3;
+  min-width: 0;
+}
+.practiceStrip .returnStrip {
+  margin-left: auto;
+  flex: none;
+}
+.practiceStrip .tuneChoice {
+  background: #1b2638;
+  color: #c2d8ff;
+  border: 1px solid #344661;
+}
+.desk .practice .prBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.desk .practice .prBody > * {
+  flex-shrink: 0;
+}
+.desk .practice .prBoard {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.desk .practice .prWire:not(.prNums, .prDots) {
+  flex: 1 0 auto;
+}
+.desk .practice .prWire button {
+  height: 100%;
+  min-height: 34px;
+}
+.desk .practice .prNotes button {
+  max-width: 140px;
+}
+.desk .practice .prNotes strong {
+  min-width: 64px;
+}
+@media (max-width: 930px) {
+  .desk .modeSelect button {
+    padding-inline: 9px;
+  }
+  .desk header .floatLabel {
+    display: none;
+  }
+  .desk header .status {
+    font-size: 12px;
+    gap: 5px;
+    margin-right: 0;
+  }
+  .practiceStrip {
+    gap: 7px;
+    padding: 6px 10px;
+  }
+  .practiceStrip .returnStrip input {
+    width: 85px;
+  }
+}
+@media (max-height: 720px) {
+  .desk .practice .prWire button {
+    min-height: 29px;
+  }
+  .desk .practice .prFoot {
+    padding-block: 7px;
+  }
+  .desk .practice .prNotes button {
+    height: 37px;
+  }
+  .desk .practice .prNums {
+    height: 24px;
+  }
+  .practiceStrip {
+    margin-bottom: 7px;
+    padding-block: 5px;
+  }
+}
+.prControls,
+.prRow,
+.prLegend,
+.prFoot,
+.prNotes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prFoot {
+  flex: none;
+  padding: 14px 22px;
+  background: #1e2634;
+  color: #a6bfff;
+}
+.practice small {
+  font-size: 12px;
+  color: #aab8cd;
+}
+.prControls > .seg:last-child,
+.prRange,
+.prLegend small,
+.prFoot small {
+  margin-left: auto;
+}
+.prBody {
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 22px 14px;
+  overscroll-behavior: contain;
+}
+.practice button,
+.practice select {
+  height: 32px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.practice select,
+.prRow button {
+  background: #202a3a;
+  border-color: #394963;
+}
+.practice .seg {
+  display: flex;
+  flex: none;
+}
+.prControls select:nth-of-type(2) {
+  min-width: 160px;
+}
+.prControls .seg button {
+  height: 28px;
+}
+.prRow {
+  margin: 12px 0 16px;
+  gap: 7px;
+}
+.prRow small:not(.prRange) {
+  margin-left: 10px;
+  font: 600 12px var(--mono);
+  letter-spacing: 1.3px;
+}
+.prRow button.prForm {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.prRow button[aria-pressed="true"] {
+  background: #344e8b;
+  color: #f4f8ff;
+  border-color: #6484cb;
+}
+.prRow select {
+  max-width: 200px;
+}
+.prBoard {
+  container-type: inline-size;
+  border: 1px solid #364256;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.prWire {
+  display: grid;
+  grid-template-columns: 46px repeat(25, minmax(0, 1fr));
+  text-align: center;
+  align-items: center;
+  font: 12px var(--mono);
+  color: #a6b5c9;
+}
+.prWire > span:first-child {
+  color: #8496b2;
+}
+.prWire em {
+  font-style: normal;
+  color: #e0e6f0;
+}
+.prNums {
+  height: 30px;
+  background: #202a39;
+  border-bottom: 1px solid #344052;
+  margin-bottom: 0;
+}
+.prDots {
+  height: 24px;
+  color: #dfc8a5;
+  font-size: 9px;
+}
+.practice .prWire button {
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid #a6998b99;
+  position: relative;
+  background: transparent;
+  height: clamp(34px, 5vh, 48px);
+  justify-content: center;
+}
+.practice .prWire button:last-child {
+  border: 0;
+}
+.practice .prWire button.prNut {
+  border-right: 3px solid #f6e5c9;
+  background: #ffffff05;
+}
+.prWire button:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #c6b8a5;
+}
+.prWire:nth-child(n + 5) button:before {
+  height: 2px;
+}
+.prWire button span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--dot, 28px);
+  height: var(--dot, 28px);
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 13px;
+  font-family: "Segoe UI", sans-serif;
+}
+.prWire button.prRoot span,
+.prLegend span:first-child:before {
+  background: #ffc76e;
+  color: #322107;
+}
+.prWire button.prTone span,
+.prLegend span:nth-child(2):before {
+  background: #8db5ff;
+  color: #102448;
+}
+.prWire button.prScale span,
+.prLegend span:nth-child(3):before {
+  background: #495977;
+  color: #e0ebff;
+  border: 1px solid #9ab3d9;
+}
+.prWire button:hover span,
+.prWire button.prSelected span {
+  outline: 1px solid white;
+  outline-offset: 2px;
+}
+.prWire button.prLive span,
+.prNotes button.heard {
+  box-shadow:
+    0 0 0 2px #101b29,
+    0 0 0 4px #5de6b4;
+  background: #5de6b4;
+  color: #102821;
+}
+.prLegend {
+  font-size: 12px;
+  color: #b9c6dc;
+  margin: 12px 0 16px;
+  gap: 17px;
+}
+.prLegend span:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.prNotes {
+  gap: 7px;
+}
+.prNotes strong {
+  font-size: 21px;
+  min-width: 70px;
+  color: #ffcf86;
+  padding-right: 10px;
+}
+.prNotes button {
+  flex: 1;
+  max-width: 95px;
+  height: 48px;
+  flex-direction: column;
+  gap: 1px;
+  justify-content: center;
+  background: #202c3c;
+  border-color: #344861;
+  color: #e3ecff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.prNotes button:hover,
+.prRow button:hover {
+  border-color: #87a7f9;
+}
+.prNotes button.heard small {
+  color: inherit;
+}
+.prHint {
+  font-size: 13px;
+  color: #becbe1;
+  line-height: 1.6;
+  margin: 13px 0 0;
+}
+.prFoot {
+  font-size: 13px;
+  color: #d3dff1;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-height: 720px) {
+  .prBody {
+    padding: 10px 16px;
+  }
+  .prFoot {
+    padding: 9px 16px;
+  }
+  .prRow,
+  .prLegend {
+    margin: 8px 0;
+  }
+  .prHint {
+    margin-top: 8px;
+  }
+  .prNotes button {
+    height: 41px;
+  }
+  .prWire {
+    --dot: 25px;
+  }
+  .prDots {
+    height: 18px;
+  }
+}
+
+.prControls select:first-of-type {
+  min-width: 68px;
+}
+.prRow .prRange {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prRow select {
+  min-width: 0;
+}
+.practice .prRow {
+  flex-wrap: wrap;
+}
+.practice .prNotes button small {
+  font-weight: 500;
+}
+.desk .practice .prWire button {
+  padding: 0;
+}
+.practice .prWire > span em {
+  font-size: 11px;
+}
+@media (max-width: 830px) {
+  .practice .prRow {
+    gap: 5px;
+  }
+  .practice .prRow small:not(.prRange) {
+    margin-left: 1px;
+  }
+  .prRow .prRange small {
+    display: none;
+  }
+  .practice .prRow select {
+    max-width: 176px;
+  }
+  .prControls {
+    gap: 6px;
+  }
+}
+
+.prBoard,
+.desk .neck .frets {
+  overflow-x: auto;
+  scroll-padding-left: 46px;
+  overscroll-behavior-x: contain;
+  border: 1px solid #756458;
+  background:
+    repeating-linear-gradient(
+      178deg,
+      transparent 0 3px,
+      #ffce9c06 4px,
+      transparent 5px 9px,
+      #1c100a0c 10px
+    ),
+    linear-gradient(105deg, #49352c, #624638 42%, #50392e 76%, #412f29);
+  scrollbar-color: #a39282 #271f1c;
+}
+.prBoard.zoomed .prWire {
+  min-width: 190%;
+}
+.prWire > span:first-child,
+.wire > span,
+.fnums small:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #242934;
+  color: #bcc5d5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  align-self: stretch;
+  box-shadow: 1px 0 #ffffff24;
+}
+.prNums,
+.prDots {
+  flex-shrink: 0;
+}
+.prNums {
+  color: #d9e0ec;
+}
+.prNums span:nth-child(12n + 14) {
+  color: #ffd294;
+  font-weight: bold;
+}
+.practice .prWire button:nth-child(14),
+.desk .wire button:nth-child(14) {
+  border-right: 2px solid #d5b994;
+}
+.prWire button:before {
+  box-shadow: 0 2px 2px #180c07aa;
+}
+.prWire:nth-child(n + 7) button:before {
+  height: 3px;
+  background: linear-gradient(#eddbc0, #94765b);
+}
+.prWire button:is(.prTone, .prRoot, .prScale):not(.prLive) span {
+  box-shadow: 0 1px 4px #130c0799;
+}
+.prWire button:hover {
+  background: #fff1d613;
+}
+.fretNav {
+  display: flex;
+  gap: 3px;
+}
+.desk .fretNav button {
+  padding: 0;
+  width: 28px;
+  justify-content: center;
+}
+.desk .neck .frets {
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 8px;
+  padding: 0;
+}
+.desk .neck .wire {
+  background: none;
+}
+.desk .neck .wire,
+.desk .neck .fnums {
+  grid-template-columns: 42px repeat(25, minmax(0, 1fr));
+  min-width: 942px;
+}
+.desk .neck .fnums {
+  background: #242934;
+  align-items: center;
+}
+.desk .neck .wire button:before {
+  background: #c7b8a4aa;
+}
+.desk .neck .wire button span:not(.mapped) {
+  text-shadow:
+    0 1px 2px black,
+    0 -1px 2px black;
+  color: white;
+}
+@container (max-width:890px) {
+  .prBoard:not(.zoomed) .prWire {
+    --dot: clamp(19px, 3cqw, 25px);
+  }
+  .prBoard:not(.zoomed) .prWire button span {
+    font-size: 11px;
+  }
+  .prBoard:not(.zoomed) .prWire button.prLive span {
+    box-shadow: 0 0 0 2px #143b35;
+  }
+}
+
+.prWire button.prSelected:not(.prLive, .prTone, .prScale, .prRoot) span {
+  color: white;
+  background: #252934;
+}

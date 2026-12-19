@@ -1,9 +1,12 @@
+body:has(main.desk) {
+  background: linear-gradient(140deg, #142036, var(--bg) 42%);
+}
 .desk {
   --panel: #1e232d;
   --line: #343d4b;
   --pad: 16px;
   --gap: 14px;
-  background: linear-gradient(140deg, #142036, #101522 42%);
+  background: transparent;
 }
 .desk header {
   gap: 10px;
@@ -279,10 +282,7 @@ footer {
 .desk .neckbar button {
   padding-inline: 7px;
 }
-.desk .fnums,
-.desk .wire {
-  grid-template-columns: 36px repeat(13, minmax(0, 1fr));
-}
+
 .desk .frets {
   min-width: 0;
   min-height: 143px;
@@ -492,10 +492,7 @@ footer {
   .desk .neckbar .seg {
     margin-left: auto;
   }
-  .desk .fnums,
-  .desk .wire {
-    grid-template-columns: 29px repeat(13, minmax(0, 1fr));
-  }
+
   .desk .wire button span {
     font-size: 10px;
   }
@@ -761,3 +758,245 @@ footer {
 .folderActions small {
   margin-right: auto;
 }
+
+.monitorHead .tuneChoice {
+  font-size: 12px;
+  min-width: 0;
+  max-width: 115px;
+  height: 29px;
+  padding: 0 16px 0 6px;
+  margin-right: auto;
+  background: #1b2638;
+  color: #c2d8ff;
+  border: 1px solid #344661;
+  border-radius: 7px;
+}
+.monitorHead small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.monitorHead .seg {
+  flex-shrink: 0;
+}
+.labBar,
+.labLine,
+.sampleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desk .labBar .eventToggle {
+  flex: 1;
+  min-width: 0;
+}
+.labButton {
+  font-size: 13px;
+  background: #1a2230;
+  color: #bdd1f4;
+  align-self: stretch;
+  height: auto;
+}
+.desk dialog.recognition {
+  width: min(580px, 92vw);
+  max-height: none;
+  overflow: hidden;
+}
+.recognition .pickerBody {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90dvh, 840px);
+  padding: 18px 24px;
+}
+.recognition .pickerBody > :not(.recognitionContent) {
+  flex: none;
+}
+.recognitionContent {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 12px -18px 0 -4px;
+  padding: 0 18px 0 4px;
+  scrollbar-gutter: stable;
+}
+.recognitionContent > p:first-child,
+.techOptions > p:first-child {
+  margin-top: 4px;
+}
+.recognition .recognitionActions {
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.recognition .labStatus {
+  overflow-wrap: anywhere;
+  max-height: 12dvh;
+  overflow-y: auto;
+}
+.recognition .seg {
+  align-self: flex-start;
+  margin-top: 12px;
+  display: inline-flex;
+}
+.recognition p,
+.labStatus {
+  font-size: 13px;
+  color: #b2bfd5;
+  line-height: 1.65;
+  margin: 13px 0;
+}
+.sampleRow button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 74px;
+  gap: 7px;
+  background: #172339;
+  border-color: #344763;
+  color: #aec6ec;
+}
+.sampleRow strong {
+  font-size: 13px;
+  color: #e2eafe;
+}
+.labLine {
+  margin-top: 17px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.labLine input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #7396ff;
+}
+.labLine output {
+  min-width: 46px;
+  font: 13px var(--mono);
+}
+.labStatus {
+  margin: 10px 0 0;
+  color: #f0c387;
+}
+.labStatus:empty {
+  display: none;
+}
+.recognition textarea,
+.hitList {
+  font: 13px/1.6 var(--mono);
+  border: 1px solid #3e4e65;
+  border-radius: 8px;
+  background: #121a27;
+  color: #c9d8ef;
+  padding: 8px 12px;
+  user-select: text;
+  overflow: auto;
+  width: 100%;
+}
+.hitList {
+  height: 115px;
+}
+.recognition textarea {
+  height: 70px;
+  resize: vertical;
+}
+.recognition p.report {
+  color: #84dfc0;
+}
+@media (max-width: 970px) {
+  .monitorHead small {
+    display: none;
+  }
+  .monitorHead .tuneChoice {
+    margin: 0;
+  }
+  .strings div {
+    gap: 2px;
+    font-size: 12px;
+  }
+  .desk .labBar button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+}
+
+.desk .techLabel {
+  display: inline;
+  color: #77ddc0;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.techOptions label {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.techOptions label > span {
+  flex: 1;
+  white-space: normal;
+}
+.techOptions strong {
+  font-size: 14px;
+  color: #eef4ff;
+}
+.techOptions label span span {
+  display: block;
+  font-size: 13px;
+  color: #afbed3;
+  line-height: 1.55;
+  margin-top: 6px;
+}
+.techOptions label small {
+  font-size: 11px;
+  color: #ffd494;
+  background: #433428;
+  padding: 2px 7px;
+  border-radius: 6px;
+  margin-left: 9px;
+}
+.techOptions input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  margin: 0;
+  border: 1px solid #515c70;
+  border-radius: 20px;
+  width: 38px;
+  height: 22px;
+  cursor: pointer;
+  background: #333d4f;
+  padding: 3px;
+}
+.techOptions input:checked {
+  background: #486af1;
+  border-color: #799aff;
+}
+.techOptions input:before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+}
+.techOptions input:checked:before {
+  transform: translateX(16px);
+}
+.recognitionActions small {
+  font-size: 12px;
+  color: #9eb9ed;
+}
+@media (max-width: 970px) {
+  .desk .techLabel {
+    font-size: 11px;
+  }
+  .desk .eventToggle .techLabel {
+    display: none;
+  }
+}
+
+.desk .powerTag {color:#ffcf83;background:#31291e;border:1px solid #5d4932;font-size:13px;font-weight:600;border-radius:7px;padding:5px 8px;white-space:nowrap;}

@@ -1,6 +1,20 @@
 export type Row = { midi: number; key: number; hold: boolean };
 export type Profile = { version: 1; name: string; hotkey: number; rows: Row[] };
 export const tuning = [40, 45, 50, 55, 59, 64];
+export const tunings: Record<string, number[]> = {
+  标准调弦: tuning,
+  降半音: [39, 44, 49, 54, 58, 63],
+  降全音: [38, 43, 48, 53, 57, 62],
+  "Drop D": [38, 45, 50, 55, 59, 64],
+  "Drop C♯": [37, 44, 49, 54, 58, 63],
+  "Drop C": [36, 43, 48, 53, 57, 62],
+  "Drop B": [35, 42, 47, 52, 56, 61],
+  DADGAD: [38, 45, 50, 55, 57, 62],
+  "Open D": [38, 45, 50, 54, 57, 62],
+  "Open G": [38, 43, 50, 55, 59, 62],
+  七弦标准: [35, ...tuning],
+  "七弦 Drop A": [33, ...tuning],
+};
 // VK values are shared with the Rust mapper and with saved v1 profiles.
 const series = (n: number, len: number) =>
   Array.from({ length: len }, (_, i) => n + i);
@@ -172,14 +186,14 @@ export function batchBind(
       .map((midi) => ({ midi, key, hold: mode === "hold" })),
   );
 }
-export const pitches = Array.from({ length: 51 }, (_, i) => i + 39);
+export const pitches = Array.from({ length: 57 }, (_, i) => i + 33);
 export const scales = {
   半音递增: [1],
   大调: [2, 2, 1, 2, 2, 2, 1],
   自然小调: [2, 1, 2, 2, 1, 2, 2],
   大调五声: [2, 2, 3, 2, 3],
   小调五声: [3, 2, 2, 3, 2],
-  六根空弦: [],
+  全部空弦: [],
   自定义音程: [],
 };
 export type Scale = keyof typeof scales;
@@ -189,6 +203,7 @@ export function generate(
   rule: Scale,
   intervals: string,
   hold: boolean,
+  strings = tuning,
 ): Row[] {
   const chars = parse(seq);
   const steps =
@@ -205,60 +220,68 @@ export function generate(
     throw Error("音程请使用 1–48 的整数，以逗号分隔");
   let midi = start;
   return chars.map((ch, i) => {
-    if (rule === "六根空弦") {
-      if (i >= 6) throw Error("六根空弦最多绑定 6 个按键");
-      midi = tuning[i];
+    if (rule === "全部空弦") {
+      if (i >= strings.length)
+        throw Error("当前调弦最多绑定 " + strings.length + " 个空弦键");
+      midi = strings[i];
     } else if (i) midi += steps[(i - 1) % steps.length];
     if (!pitches.includes(midi))
-      throw Error("超出 D♯2–F6 范围，请降低起始音或缩短序列");
+      throw Error("超出 A1–F6 范围，请降低起始音或缩短序列");
     return { midi, key: ch, hold };
   });
 }
-const simple = (s: string, scale: Scale = "半音递增") =>
-  generate(s, 40, scale, "", false);
-export const presets = [
-  {
-    name: "六弦默认",
-    desc: "由粗到细，六根空弦对应 A S D J K L。",
-    rows: simple("ASDJKL", "六根空弦"),
-  },
-  {
-    name: "字母 A–Z",
-    desc: "从 E2 开始，每升一个半音前进一个字母。前四品可覆盖全部字母。",
-    rows: simple("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
-  },
-  {
-    name: "音名 A–G",
-    desc: "所有八度的自然音都对应同名字母，忽略升降音。",
-    rows: pitches
-      .filter((n) => !"C D EF G A B"[n % 12].includes(" "))
-      .map((midi) => ({
-        midi,
-        key: "C D EF G A B".charCodeAt(midi % 12),
-        hold: false,
+export function buildPresets(tuning: number[]) {
+  const simple = (s: string, scale: Scale = "半音递增") =>
+    generate(s, tuning[0], scale, "", false, tuning);
+  return [
+    {
+      name: tuning.length === 7 ? "七弦默认" : "六弦默认",
+      desc:
+        tuning.length === 7
+          ? "由粗到细对应 A S D F J K L。"
+          : "由粗到细对应 A S D J K L。",
+      rows: simple(tuning.length === 7 ? "ASDFJKL" : "ASDJKL", "全部空弦"),
+    },
+    {
+      name: "字母 A–Z",
+      desc: "从最低空弦开始，每升一个半音前进一个字母。",
+      rows: simple("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+    },
+    {
+      name: "音名 A–G",
+      desc: "所有八度的自然音都对应同名字母，忽略升降音。",
+      rows: pitches
+        .filter((n) => n >= tuning[0] && n <= tuning[tuning.length - 1] + 24)
+        .filter((n) => !"C D EF G A B"[n % 12].includes(" "))
+        .map((midi) => ({
+          midi,
+          key: "C D EF G A B".charCodeAt(midi % 12),
+          hold: false,
+        })),
+    },
+    {
+      name: "游戏 WASD",
+      desc: "最低弦 0–3 品依次按住 W A S D，次低弦空弦点按空格。每次只保持一个键。",
+      rows: simple("WASD")
+        .map((r) => ({ ...r, hold: true }))
+        .concat([{ midi: tuning[1], key: 32, hold: false }]),
+    },
+    {
+      name: "四键音游",
+      desc: "五弦到二弦的空弦对应 D F J K。",
+      rows: simple("DFJK", "全部空弦").map((r, i) => ({
+        ...r,
+        midi: tuning[tuning.length - 5 + i],
       })),
-  },
-  {
-    name: "游戏 WASD",
-    desc: "六弦 0–3 品依次按住 W A S D，五弦空弦点按空格。每次只保持一个键。",
-    rows: simple("WASD")
-      .map((r) => ({ ...r, hold: true }))
-      .concat([{ midi: 45, key: 32, hold: false }]),
-  },
-  {
-    name: "四键音游",
-    desc: "五弦到二弦的空弦对应 D F J K。",
-    rows: simple("DFJK", "六根空弦").map((r, i) => ({
-      ...r,
-      midi: tuning[i + 1],
-    })),
-  },
-  {
-    name: "数字 0–9",
-    desc: "从 E2 起连续十个半音对应 0 到 9。",
-    rows: simple("0123456789"),
-  },
-];
+    },
+    {
+      name: "数字 0–9",
+      desc: "从最低空弦起连续十个半音对应 0 到 9。",
+      rows: simple("0123456789"),
+    },
+  ];
+}
+export const presets = buildPresets(tuning);
 export const initial: Profile = {
   name: presets[0].name,
   version: 1,

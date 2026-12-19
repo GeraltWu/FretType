@@ -3,7 +3,7 @@ import {
   keyRows,
   shiftKey,
   batchBind,
-  tuning,
+  pitches,
   type Profile,
   type Row,
   keyName as label,
@@ -17,9 +17,8 @@ export type Status = {
   sent: number;
   held: number | null;
 };
-const range = (n: number, len: number) =>
-  Array.from({ length: len }, (_, i) => i + n);
 export function Mapping({
+  tuning,
   mini,
   batch,
   setBatch,
@@ -33,6 +32,7 @@ export function Mapping({
   note,
   current,
 }: {
+  tuning: number[];
   mini?: { listen: React.ReactNode; issue: string };
   batch: number[] | null;
   setBatch: (batch: number[] | null) => void;
@@ -96,7 +96,7 @@ export function Mapping({
     : 0;
   const enabled = running && !!status?.enabled;
   const bound = rows.find((r) => r.midi === current);
-  const unused = range(39, 51).find((n) => !rows.some((r) => r.midi === n));
+  const unused = pitches.find((n) => !rows.some((r) => r.midi === n));
   function cancel() {
     dialog.current?.close();
     setPending(null);
@@ -271,7 +271,7 @@ export function Mapping({
           <button onClick={() => setBatch(rows.map((r) => r.midi))}>
             全选已绑定
           </button>
-          <button onClick={() => setBatch([...tuning])}>六根空弦</button>
+          <button onClick={() => setBatch([...tuning])}>全部空弦</button>
           <button onClick={() => setBatch([])}>清空</button>
           <small>已选 {batch.length}</small>
         </div>
@@ -286,7 +286,7 @@ export function Mapping({
       <div className="bindings scroll" ref={scroller}>
         {batch ? (
           <div className="pitchList">
-            {range(39, 51).map((m) => {
+            {pitches.map((m) => {
               const r = rows.find((row) => row.midi === m);
               return (
                 <button
@@ -320,7 +320,7 @@ export function Mapping({
                     value={r.midi}
                     onChange={(e) => update({ midi: +e.target.value })}
                   >
-                    {(openPitch === i ? range(39, 51) : [r.midi]).map((m) => (
+                    {(openPitch === i ? pitches : [r.midi]).map((m) => (
                       <option
                         key={m}
                         value={m}

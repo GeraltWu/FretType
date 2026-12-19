@@ -110,6 +110,9 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            audio::lab::sample_input,
+            audio::lab::threshold,
+            audio::lab::replay_wav,
             asio_devices,
             asio_channels,
             usage::usage,

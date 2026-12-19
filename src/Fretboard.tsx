@@ -1,6 +1,9 @@
-import { useState } from "react";
-import { keyName, tuning, type Row } from "./profiles";
+import { frets, FretNav } from "./FretNav";
+import { useRef, useState } from "react";
+import { keyName, type Row } from "./profiles";
 export function Fretboard({
+  tuning,
+  title,
   batch,
   rows,
   note,
@@ -8,6 +11,8 @@ export function Fretboard({
   locked,
   choose,
 }: {
+  tuning: number[];
+  title: string;
   batch: number[] | null;
   rows: Row[];
   note: (m: number) => string;
@@ -15,16 +20,15 @@ export function Fretboard({
   locked: boolean;
   choose: (m: number) => void;
 }) {
-  const [high, set] = useState(false);
+  const board = useRef<HTMLDivElement>(null);
   const [notes, show] = useState(false);
   const [hover, focus] = useState<number | null>(null);
-  const frets = Array.from({ length: 13 }, (_, i) => i + (high ? 12 : 0));
   const keys = new Map(rows.map((r) => [r.midi, r]));
   const n = hover ?? live;
   return (
     <section className="panel neck">
       <div className="neckbar">
-        <b>标准调弦</b>
+        <b>{title}</b>
         <small>
           {n != null
             ? note(n) +
@@ -42,15 +46,16 @@ export function Fretboard({
         <button className="switch" onClick={() => show(!notes)}>
           {notes ? "显示按键" : "显示音名"}
         </button>
-        <div className="seg">
-          {[false, true].map((h) => (
-            <button key={+h} aria-pressed={high === h} onClick={() => set(h)}>
-              {h ? "12–24 品" : "0–12 品"}
-            </button>
-          ))}
-        </div>
+        <FretNav board={board} />
       </div>
-      <div className="frets" onMouseLeave={() => focus(null)}>
+      <div
+        className="frets"
+        ref={board}
+        style={{
+          gridTemplateRows: "20px repeat(" + tuning.length + ",minmax(0,1fr))",
+        }}
+        onMouseLeave={() => focus(null)}
+      >
         <div className="fnums">
           <small>弦</small>
           {frets.map((f) => (

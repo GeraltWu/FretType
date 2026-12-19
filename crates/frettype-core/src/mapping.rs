@@ -37,7 +37,7 @@ pub struct Mapper {
 }
 impl Mapper {
     pub fn bind(&mut self, midi: i32, key: u16, hold: bool) -> bool {
-        if !(39..=89).contains(&midi) || !valid_key(key) || self.bindings.contains_key(&midi) {
+        if !(33..=89).contains(&midi) || !valid_key(key) || self.bindings.contains_key(&midi) {
             return false;
         }
         self.bindings.insert(midi, (key, hold));

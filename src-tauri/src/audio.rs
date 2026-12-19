@@ -1,5 +1,11 @@
+use frettype_core::power::{Power, POWER};
+use frettype_core::tracking::technique::{Detector, Technique};
 mod asio;
 mod fx;
+pub mod lab;
+fn window_size(rate: u32) -> usize {
+    (rate as usize / 24).next_power_of_two()
+}
 #[derive(Default, Clone, Serialize)]
 struct FxStats {
     tone: &'static str,
@@ -15,7 +21,7 @@ use cpal::{
     traits::{DeviceTrait, HostTrait, StreamTrait},
     Device, FromSample, Sample, SampleFormat, SizedSample, Stream, StreamConfig,
 };
-use frettype_core::tracking::{Event, Tracker};
+use frettype_core::tracking::{motion::Motion, Event, Tracker};
 use serde::Serialize;
 use std::{
     sync::{
@@ -34,12 +40,16 @@ pub struct Input {
 }
 #[derive(Default, Clone, Serialize)]
 pub struct Entry {
+    motion: u8,
+    technique: Option<&'static str>,
+    strength: Option<f32>,
     at: u64,
     kind: &'static str,
     midi: Option<i32>,
 }
 #[derive(Default, Clone, Serialize)]
 pub struct Frame {
+    power: Option<i32>,
     out_peak: [f32; 2],
     wet_peak: [f32; 2],
     fx: Option<FxStats>,
@@ -110,6 +120,9 @@ impl Peaks {
 }
 #[derive(Default)]
 struct Shared {
+    techniques: std::sync::atomic::AtomicU8,
+    capture: Mutex<Option<lab::Capture>>,
+    gate: std::sync::atomic::AtomicI32,
     out_peak: Peaks,
     wet_peak: Peaks,
     save_error: Mutex<Option<String>>,
@@ -292,9 +305,12 @@ fn analyze(
             }
         }
         let _shutdown = Shutdown(s.clone());
-        let size = (rate as usize / 24).next_power_of_two();
+        let size = window_size(rate);
         let mut tracker = Tracker::new(rate, size);
+        let mut detector = Detector::default();
+        let mut motion = Motion::default();
         let mut count = 0;
+        let mut chord = None;
         let mut entries = Vec::with_capacity(12);
         let mut window = vec![0.; size];
         let step = size / 4;
@@ -313,6 +329,22 @@ fn analyze(
             for x in &mut window[size - step..] {
                 *x = rx.pop().unwrap();
             }
+            {
+                let mut slot = s.capture.lock().unwrap();
+                if slot
+                    .as_mut()
+                    .is_some_and(|c| c.feed(&window[size - step..]))
+                {
+                    *slot = None;
+                }
+            }
+            let gate = match s.gate.load(Relaxed) {
+                0 => -48.,
+                g => g as f32,
+            };
+            tracker.set_gate(gate);
+            let mode = s.techniques.load(Relaxed);
+            tracker.set_fast(mode & 4 != 0);
             let rms = (window.iter().map(|x| x * x).sum::<f32>() / size as f32).sqrt();
             let db = 20. * rms.max(1e-5).log10();
             let peak = window.iter().fold(0f32, |a, x| a.max(x.abs()));
@@ -333,12 +365,46 @@ fn analyze(
                     entries.remove(0);
                 }
                 entries.push(Entry {
+                    motion: 0,
+                    technique: None,
+                    strength: matches!(e, Event::Attack(_) | Event::Repeat(_) | Event::Change(_))
+                        .then(|| tracker.attack_db()),
                     at: tracker.millis(),
                     kind,
                     midi,
                 });
             }
+            let flags = motion.observe(&tracker, event, pitch.as_ref(), mode);
+            if flags != 0 {
+                if let Some(last) = entries.last_mut() {
+                    last.motion = flags;
+                }
+            }
+            if let Some(tag) = detector.observe(&tracker, event, mode) {
+                if let Some(last) = entries.last_mut() {
+                    match tag {
+                        Technique::Dead { db } => {
+                            if last.midi.is_none() || matches!(event, Some(Event::End(_))) {
+                                last.kind = "左手制音";
+                                last.midi = None;
+                            }
+                            last.technique = Some("左手制音");
+                            last.strength = Some(db);
+                        }
+                        Technique::Palm => last.technique = Some("疑似闷音"),
+                    }
+                }
+            }
+            let power = if mode & POWER != 0 {
+                chord
+                    .get_or_insert_with(|| Power::new(rate, step))
+                    .feed(&window[size - step..], gate)
+            } else {
+                chord = None;
+                None
+            };
             let mut frame = Frame {
+                power,
                 count,
                 entries: entries.clone(),
                 active: tracker.active(),
@@ -352,7 +418,7 @@ fn analyze(
                     .collect(),
                 ..Default::default()
             };
-            if db >= -55. {
+            if db >= gate - 7. {
                 if let Some(p) = pitch {
                     frame.midi = Some(p.midi);
                     frame.hz = p.hz;

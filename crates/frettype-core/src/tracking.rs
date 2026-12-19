@@ -1,3 +1,5 @@
+pub mod motion;
+pub mod technique;
 use crate::{Analyzer, Note};
 use rustfft::{num_complex::Complex32, Fft, FftPlanner};
 use std::sync::Arc;
@@ -12,11 +14,14 @@ pub enum Event {
 }
 
 struct Candidate {
+    peak_db: f32,
     at: u64,
     previous: Option<i32>,
 }
 
 pub struct Tracker {
+    gate: f32,
+    attack_db: f32,
     rate: u32,
     position: u64,
     quiet: u64,
@@ -30,12 +35,16 @@ pub struct Tracker {
     scratch: Vec<Complex32>,
     taper: Vec<f32>,
     analyzer: Analyzer,
+    early: Analyzer,
+    fast: bool,
 }
 impl Tracker {
     pub fn new(rate: u32, size: usize) -> Self {
         let n = size / 2;
         let fft = FftPlanner::new().plan_fft_forward(n);
         Self {
+            gate: -48.,
+            attack_db: -100.,
             rate,
             position: 0,
             quiet: 0,
@@ -51,7 +60,18 @@ impl Tracker {
                 .map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / n as f32).cos())
                 .collect(),
             analyzer: Analyzer::new(rate, size),
+            fast: true,
+            early: Analyzer::new(rate, size * 3 / 4),
         }
+    }
+    pub fn set_fast(&mut self, enabled: bool) {
+        self.fast = enabled;
+    }
+    pub fn set_gate(&mut self, db: f32) {
+        self.gate = db.clamp(-70., -20.)
+    }
+    pub fn attack_db(&self) -> f32 {
+        self.attack_db
     }
     pub fn millis(&self) -> u64 {
         self.position * 1000 / self.rate as u64
@@ -93,16 +113,20 @@ impl Tracker {
         self.previous_db = db;
         let flux = self.flux(&window[window.len() / 2..]);
         let idle = self.active.is_none() && self.pending.is_none();
-        let candidate = db >= -48.
-            && ((idle && (rise > 2. || flux > 0.22)) || rise > 5. || (flux > 0.38 && rise > 0.5));
-        if candidate && self.pending.is_none() && self.last_attack.is_none_or(|t| now - t >= 60) {
+        let candidate = db >= self.gate
+            && ((idle && (rise > 2. || flux > 0.22))
+                || rise > 4.5
+                || (flux > 0.26 && rise > 0.8)
+                || (flux > 0.45 && rise > -1.0));
+        if candidate && self.pending.is_none() && self.last_attack.is_none_or(|t| now - t >= 48) {
             self.pending = Some(Candidate {
                 at: self.position - step as u64,
                 previous: None,
+                peak_db: db,
             });
             self.last_attack = Some(now);
         }
-        self.quiet = if db < -54. {
+        self.quiet = if db < self.gate - 6. {
             self.quiet + step as u64
         } else {
             0
@@ -118,24 +142,39 @@ impl Tracker {
                     .or(pending.map(|_| Event::Rejected)),
             );
         }
-        let pitch = if db >= -55. {
+        let pitch = if db >= self.gate - 7. {
             self.analyzer.detect(window)
         } else {
             None
         };
         if let Some(p) = &mut self.pending {
+            p.peak_db = p.peak_db.max(db);
             let age = self.position - p.at;
             if age * 1000 > 110 * self.rate as u64 {
                 self.pending = None;
                 return (pitch, Some(Event::Rejected));
             }
-            // Exclude old sustain from the pitch decision after a fresh attack.
-            if age >= window.len() as u64 {
+            // Use two estimates, either consecutive hops or agreement across window lengths.
+            if age >= window.len() as u64 - step as u64 {
                 let midi = pitch
                     .as_ref()
                     .filter(|n| n.cents.abs() <= 40.)
                     .map(|n| n.midi);
-                if let Some(m) = midi.filter(|_| midi == p.previous) {
+                // A second estimate on post-attack samples can confirm a clean note one hop earlier.
+                let early = self.fast
+                    && age <= 5 * step as u64
+                    && midi != p.previous
+                    && pitch.as_ref().is_some_and(|n| {
+                        n.cents.abs() <= 36.
+                            && n.quality >= 0.90
+                            && self.early.detect(&window[step..]).is_some_and(|s| {
+                                s.midi == n.midi
+                                    && s.quality >= 0.91
+                                    && (s.cents - n.cents).abs() < 14.
+                            })
+                    });
+                if let Some(m) = midi.filter(|_| early || midi == p.previous) {
+                    self.attack_db = p.peak_db;
                     self.pending = None;
                     let event = match self.active.replace(m) {
                         None => Event::Attack(m),
@@ -197,6 +236,54 @@ mod tests {
                 [Event::Attack(n), Event::End(n)]
             );
         }
+    }
+    #[test]
+    fn rapid_low_strings() {
+        for (hz, midi, ms, decay, min) in [
+            (82.41, 40, 100, 6., 38),
+            (82.41, 40, 65, 9., 35),
+            (73.416, 38, 100, 6., 38),
+            (55., 33, 130, 6., 38),
+        ] {
+            let events = replay(48000, &[(hz, ms, decay); 40]);
+            let mut notes = 0;
+            for event in events {
+                if let Event::Attack(n) | Event::Repeat(n) | Event::Change(n) = event {
+                    assert_eq!(n, midi);
+                    notes += 1
+                }
+            }
+            assert!((min..=40).contains(&notes), "{hz} {ms} {notes}");
+        }
+        for rate in [44100, 48000, 96000] {
+            for (hz, n) in [(55., 33), (61.735, 35), (73.416, 38)] {
+                assert_eq!(
+                    replay(rate, &[(hz, 2000, 0.)]),
+                    [Event::Attack(n), Event::End(n)]
+                );
+            }
+        }
+    }
+    #[test]
+    fn fast_confirmation_saves_one_hop_on_a_clean_note() {
+        let confirm = |fast| {
+            let mut tracker = Tracker::new(48000, 2048);
+            tracker.set_fast(fast);
+            let mut buf = [0.; 2048];
+            for i in 0..12 {
+                buf.copy_within(512.., 0);
+                for (j, x) in buf[1536..].iter_mut().enumerate() {
+                    *x =
+                        0.35 * (std::f32::consts::TAU * 220. * (i * 512 + j) as f32 / 48000.).sin();
+                }
+                if let Some(e) = tracker.update(&buf).1 {
+                    assert_eq!(e, Event::Attack(57));
+                    return i;
+                }
+            }
+            panic!("missing attack");
+        };
+        assert_eq!(confirm(true) + 1, confirm(false));
     }
     #[test]
     fn change_and_noise() {

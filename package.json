@@ -1,6 +1,6 @@
 {
   "name": "frettype",
-  "version": "0.8.0",
+  "version": "0.18.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,15 +10,19 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
+    "@tombatossals/chords-db": "^0.5.1",
+    "@tonaljs/chord": "^6.9.0",
+    "@tonaljs/note": "^4.14.2",
+    "@tonaljs/scale": "^4.17.2",
+    "lucide-react": "^0.550.0",
     "react": "^19",
-    "react-dom": "^19",
-    "lucide-react": "^0.550.0"
+    "react-dom": "^19"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
-    "typescript": "~5.9",
-    "vite": "^7",
     "@types/react": "^19",
-    "@types/react-dom": "^19"
+    "@types/react-dom": "^19",
+    "typescript": "~5.9",
+    "vite": "^7"
   }
 }
